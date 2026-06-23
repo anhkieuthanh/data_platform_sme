@@ -85,11 +85,15 @@ Khi container `dp-backend` khởi chạy, nó sẽ tự động chạy script `K
 2. Hoàn thành các bước hướng dẫn thiết lập tài khoản Admin đầu tiên của Metabase (bạn có thể điền thông tin bất kỳ).
 3. Bỏ qua (Skip) bước cấu hình database ban đầu.
 4. Truy cập **Settings** (biểu tượng bánh răng góc trên bên phải) -> **Admin settings** -> **Settings** -> **Embedding**.
-5. Bật tính năng **Enable embedding**.
-6. Sao chép chuỗi **Embedding Secret Key** hiển thị tại đây và cập nhật vào biến `METABASE_EMBED_SECRET` trong file `.env` nếu nó khác với giá trị mặc định. Nếu chỉnh sửa `.env`, hãy khởi động lại Backend:
-   ```bash
-   docker compose restart backend
-   ```
+5. Bật tính năng **Interactive Embedding** (hoặc **Enable embedding**).
+6. **Lưu ý quan trọng về Secret Key**:
+   * Bạn **KHÔNG CẦN** sao chép khóa bí mật từ giao diện Metabase sang `.env`.
+   * Khóa này đã được cấu hình tự động thông qua biến môi trường `MB_EMBEDDING_SECRET_KEY` trong `docker-compose.yml` (mặc định là `secret_metabase_token_embedding_key_12345`) khớp hoàn toàn với cấu hình backend.
+   * Bạn chỉ cần bật tính năng nhúng lên (Enable/Interactive Embedding) là hệ thống sẽ tự hoạt động. Nếu bạn muốn đổi sang khóa khác, hãy sửa `METABASE_EMBED_SECRET` trong `.env` và khởi động lại backend & metabase.
+   * Để cập nhật nếu có sửa đổi `.env`:
+     ```bash
+     docker compose restart backend metabase
+     ```
 
 ---
 
