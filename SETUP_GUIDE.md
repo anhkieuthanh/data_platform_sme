@@ -82,7 +82,18 @@ Khi container `dp-backend` khởi chạy, nó sẽ tự động chạy script `K
 > ```
 
 1. Mở trình duyệt và truy cập: `http://localhost:3001`.
-2. Hoàn thành các bước hướng dẫn thiết lập tài khoản Admin đầu tiên của Metabase (bạn có thể điền thông tin bất kỳ).
+2. Hoàn thành các bước hướng dẫn thiết lập tài khoản Admin đầu tiên của Metabase. 
+
+   > [!IMPORTANT]
+   > **Tài khoản Admin của Metabase phải trùng khớp hoàn toàn với cấu hình trong tệp `.env` của bạn:**
+   > * **Email**: Trùng khớp với `METABASE_USER` (mặc định trong `.env` của bạn là: `admin@example.com`).
+   > * **Mật khẩu (Password)**: Trùng khớp với `METABASE_PASSWORD` (mặc định trong `.env` của bạn là: `adminpassword123`).
+   > 
+   > Nếu bạn muốn đăng ký bằng Email/Password khác khi thiết lập Metabase, hãy cập nhật lại hai biến `METABASE_USER` và `METABASE_PASSWORD` trong tệp `.env` cho khớp, sau đó khởi động lại Backend:
+   > ```bash
+   > docker compose restart backend
+   > ```
+
 3. Bỏ qua (Skip) bước cấu hình database ban đầu.
 4. Truy cập **Settings** (biểu tượng bánh răng góc trên bên phải) -> **Admin settings** -> **Settings** -> **Embedding**.
 5. Bật tính năng **Interactive Embedding** (hoặc **Enable embedding**).
