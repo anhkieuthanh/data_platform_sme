@@ -101,7 +101,22 @@ def reset_all_tools():
     except Exception as e:
         print(f"[Reset Tools] Error cleaning S3 bucket: {str(e)}")
         
-    # 3. Reload Dagster workspace
+    # 3. Reset Keycloak
+    try:
+        print("[Reset Tools] Keycloak: Cleaning up realm...")
+        from app.services.keycloak_service import KeycloakService, REALM_NAME
+        admin = KeycloakService._get_admin_client(realm="master")
+        realms = admin.get_realms()
+        if REALM_NAME in [r["realm"] for r in realms]:
+            print(f"[Reset Tools] Keycloak: Deleting realm '{REALM_NAME}'...")
+            admin.delete_realm(REALM_NAME)
+        print("[Reset Tools] Keycloak: Re-initializing realm...")
+        KeycloakService.initialize_keycloak()
+        print("[Reset Tools] Keycloak: Cleanup complete!")
+    except Exception as e:
+        print(f"[Reset Tools] Error resetting Keycloak: {str(e)}")
+
+    # 4. Reload Dagster workspace
     reload_dagster_workspace()
     print("[Reset Tools] Full cleanup complete!")
 
