@@ -2,6 +2,7 @@
   import { onMount, onDestroy, createEventDispatcher } from 'svelte';
   import { activeTenant } from '../stores/tenant';
   import { findArticleByError } from '../lib/guides';
+  import { addToast } from '../stores/toast';
 
   const dispatch = createEventDispatcher();
   import { authenticatedFetch } from '../lib/auth';
@@ -173,6 +174,174 @@
     if (logsPollingInterval) clearInterval(logsPollingInterval);
   });
 
+  // Modal delete state
+  let showDeleteModal = false;
+  let deleteTargetConn: any = null;
+  let dropDataCheckbox = false;
+  let deletingConnection = false;
+
+  function openDeleteModal(conn: any) {
+    deleteTargetConn = conn;
+    dropDataCheckbox = false;
+    showDeleteModal = true;
+  }
+
+  async function confirmDelete() {
+    if (!deleteTargetConn) return;
+    deletingConnection = true;
+    try {
+      const res = await authenticatedFetch(`${API_BASE}/${deleteTargetConn.id}?drop_data=${dropDataCheckbox}`, {
+        method: 'DELETE',
+        headers: { 'X-Tenant-ID': $activeTenant.id }
+      });
+      if (res.ok) {
+        addToast('success', `Đã xóa kết nối nguồn '${deleteTargetConn.db_name}' thành công!`);
+        showDeleteModal = false;
+        fetchConnections();
+        fetchSyncJobs();
+      } else {
+        const errData = await res.json();
+        addToast('error', `Xóa kết nối thất bại: ${errData.detail || 'Lỗi không xác định'}`);
+      }
+    } catch (e) {
+      console.error(e);
+      addToast('error', 'Lỗi kết nối khi xóa connection.');
+    } finally {
+      deletingConnection = false;
+    }
+  }
+
+  // Modal edit state
+  let showEditModal = false;
+  let editTargetConn: any = null;
+  let editForm = {
+    db_type: '',
+    host: '',
+    port: '',
+    db_name: '',
+    username: '',
+    password: '',
+    tables: [] as string[],
+    schedule_interval: 'manual',
+    telegram_chat_id: ''
+  };
+  let editDiscoveredTables: string[] = [];
+  let testingConnection = false;
+  let testSuccess = false;
+  let testError = '';
+  let savingConnection = false;
+  let dropRemovedTablesCheckbox = false;
+
+  function openEditModal(conn: any) {
+    editTargetConn = conn;
+    editForm = {
+      db_type: conn.db_type,
+      host: conn.host,
+      port: conn.port,
+      db_name: conn.db_name,
+      username: conn.username,
+      password: '', // blank to keep old password unless explicitly typed
+      tables: [...conn.tables],
+      schedule_interval: conn.schedule_interval || 'manual',
+      telegram_chat_id: conn.telegram_chat_id || ''
+    };
+    editDiscoveredTables = [...conn.tables];
+    testSuccess = true; // start as true since saved connection was verified before
+    testError = '';
+    dropRemovedTablesCheckbox = false;
+    showEditModal = true;
+  }
+
+  async function testEditConnection() {
+    testingConnection = true;
+    testError = '';
+    testSuccess = false;
+    try {
+      const res = await authenticatedFetch(`${API_BASE}/${editTargetConn.id}/test`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Tenant-ID': $activeTenant.id
+        },
+        body: JSON.stringify({
+          db_type: editForm.db_type,
+          host: editForm.host,
+          port: editForm.port,
+          db_name: editForm.db_name,
+          username: editForm.username,
+          password: editForm.password,
+          tables: editForm.tables,
+          schedule_interval: editForm.schedule_interval,
+          telegram_chat_id: editForm.telegram_chat_id
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        editDiscoveredTables = data.tables || [];
+        testSuccess = true;
+        addToast('success', 'Kết nối cơ sở dữ liệu thành công!');
+      } else {
+        testError = data.detail || 'Không thể kết nối đến cơ sở dữ liệu.';
+        addToast('error', testError);
+      }
+    } catch (e: any) {
+      testError = e.message || 'Lỗi kiểm tra kết nối.';
+      addToast('error', testError);
+    } finally {
+      testingConnection = false;
+    }
+  }
+
+  async function saveEditConnection() {
+    if (!testSuccess) {
+      addToast('warning', 'Vui lòng kiểm tra kết nối thành công trước khi lưu.');
+      return;
+    }
+    savingConnection = true;
+    try {
+      const res = await authenticatedFetch(`${API_BASE}/${editTargetConn.id}?drop_removed_tables=${dropRemovedTablesCheckbox}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Tenant-ID': $activeTenant.id
+        },
+        body: JSON.stringify({
+          db_type: editForm.db_type,
+          host: editForm.host,
+          port: editForm.port,
+          db_name: editForm.db_name,
+          username: editForm.username,
+          password: editForm.password,
+          tables: editForm.tables,
+          schedule_interval: editForm.schedule_interval,
+          telegram_chat_id: editForm.telegram_chat_id
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        addToast('success', 'Đã cập nhật thông tin kết nối và khởi chạy đồng bộ!');
+        showEditModal = false;
+        fetchConnections();
+        fetchSyncJobs();
+      } else {
+        addToast('error', `Cập nhật thất bại: ${data.detail || 'Lỗi không xác định'}`);
+      }
+    } catch (e) {
+      console.error(e);
+      addToast('error', 'Lỗi kết nối khi lưu thông tin.');
+    } finally {
+      savingConnection = false;
+    }
+  }
+
+  function toggleTableSelection(table: string) {
+    if (editForm.tables.includes(table)) {
+      editForm.tables = editForm.tables.filter(t => t !== table);
+    } else {
+      editForm.tables = [...editForm.tables, table];
+    }
+  }
+
   $: activeCount = connections.length;
   $: totalRuns = syncJobs.length;
   $: successCount = syncJobs.filter(j => j.status === 'SUCCESS').length;
@@ -260,12 +429,32 @@
                   </span>
                 </td>
                 <td class="px-6 py-4 text-right">
-                  <button
-                    on:click={() => triggerSync(conn.id)}
-                    class="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-violet-600 hover:bg-violet-500 text-white shadow-lg hover:shadow-violet-600/20 active:scale-95 transition-all duration-200"
-                  >
-                    Sync Now
-                  </button>
+                  <div class="flex items-center justify-end space-x-2">
+                    <button
+                      on:click={() => triggerSync(conn.id)}
+                      class="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-violet-600 hover:bg-violet-500 text-white shadow-lg hover:shadow-violet-600/20 active:scale-95 transition-all duration-200"
+                    >
+                      Sync Now
+                    </button>
+                    <button
+                      on:click={() => openEditModal(conn)}
+                      class="p-1.5 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors border border-slate-750"
+                      title="Sửa kết nối"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.83 20.013a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
+                      </svg>
+                    </button>
+                    <button
+                      on:click={() => openDeleteModal(conn)}
+                      class="p-1.5 text-rose-400 hover:text-rose-200 bg-rose-950/30 hover:bg-rose-900/50 rounded-lg transition-colors border border-rose-500/20"
+                      title="Xóa kết nối"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                      </svg>
+                    </button>
+                  </div>
                 </td>
               </tr>
             {/each}
@@ -482,6 +671,295 @@
         </button>
       </div>
 
+    </div>
+  </div>
+{/if}
+
+<!-- Delete Confirmation Modal -->
+{#if showDeleteModal}
+  <div class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+      <div class="px-6 py-4 border-b border-slate-800/80 flex items-center justify-between bg-slate-950/40">
+        <h3 class="text-base font-bold text-slate-100">Xác nhận xóa kết nối</h3>
+        <button on:click={() => showDeleteModal = false} class="text-slate-400 hover:text-slate-100">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <p class="text-sm text-slate-300">
+          Bạn có chắc chắn muốn xóa kết nối nguồn <span class="font-bold text-violet-400">"{deleteTargetConn?.db_name}"</span>? Hành động này sẽ hủy bỏ các tác vụ đồng bộ liên quan trên Dagster.
+        </p>
+
+        <label class="flex items-start space-x-3 cursor-pointer group">
+          <input
+            type="checkbox"
+            bind:checked={dropDataCheckbox}
+            class="mt-1 rounded border-slate-700 bg-slate-950 text-violet-600 focus:ring-violet-500"
+          />
+          <span class="text-xs text-slate-400 group-hover:text-slate-200 transition-colors">
+            Xóa cả dữ liệu đã nạp (schema và bảng dữ liệu) trong Lakehouse (Trino) và SeaweedFS S3.
+          </span>
+        </label>
+
+        {#if dropDataCheckbox}
+          <div class="p-3.5 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-300 flex items-start gap-2.5 animate-fade-in">
+            <svg class="w-4 h-4 text-rose-400 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span>
+              <strong>⚠️ Cảnh báo:</strong> Hành động này sẽ xóa vĩnh viễn dữ liệu lịch sử của database này và làm lỗi các báo cáo/DBT liên quan!
+            </span>
+          </div>
+        {/if}
+      </div>
+
+      <div class="px-6 py-4 border-t border-slate-800/85 bg-slate-950/40 flex items-center justify-end space-x-3">
+        <button
+          on:click={() => showDeleteModal = false}
+          class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-850 hover:bg-slate-800 text-slate-200 transition-colors"
+        >
+          Hủy bỏ
+        </button>
+        <button
+          on:click={confirmDelete}
+          disabled={deletingConnection}
+          class="px-4 py-2 text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-500 disabled:bg-rose-800 disabled:opacity-50 text-white flex items-center space-x-1.5 transition-all active:scale-95 cursor-pointer"
+        >
+          {#if deletingConnection}
+            <svg class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span>Đang xóa...</span>
+          {:else}
+            <span>Xác nhận xóa</span>
+          {/if}
+        </button>
+      </div>
+    </div>
+  </div>
+{/if}
+
+<!-- Edit Connection Modal -->
+{#if showEditModal}
+  <div class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+      <div class="px-6 py-4 border-b border-slate-800/80 flex items-center justify-between bg-slate-950/40">
+        <h3 class="text-base font-bold text-slate-100 font-sans">Sửa đổi kết nối: {editTargetConn?.db_name}</h3>
+        <button on:click={() => showEditModal = false} class="text-slate-400 hover:text-slate-100">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 overflow-y-auto max-h-[70vh]">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- DB Type -->
+          <div class="space-y-1">
+            <span class="text-xs font-semibold text-slate-400 block font-sans">Database Type</span>
+            <select
+              bind:value={editForm.db_type}
+              class="w-full bg-slate-950 border border-slate-850 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-violet-500 transition-all capitalize font-sans"
+            >
+              <option value="postgresql">PostgreSQL</option>
+              <option value="mysql">MySQL</option>
+              <option value="google_sheets">Google Sheets</option>
+              <option value="mongodb">MongoDB</option>
+            </select>
+          </div>
+
+          <!-- Database Name -->
+          <div class="space-y-1">
+            <span class="text-xs font-semibold text-slate-400 block font-sans">Database/Spreadsheet Name</span>
+            <input
+              type="text"
+              bind:value={editForm.db_name}
+              class="w-full bg-slate-950 border border-slate-850 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-violet-500 transition-all font-mono"
+              placeholder="database_name"
+            />
+          </div>
+
+          <!-- Host -->
+          <div class="space-y-1 md:col-span-2">
+            <span class="text-xs font-semibold text-slate-400 block font-sans">
+              {editForm.db_type === 'google_sheets' ? 'Google Sheet URL' : 'Host / Endpoint'}
+            </span>
+            <input
+              type="text"
+              bind:value={editForm.host}
+              class="w-full bg-slate-950 border border-slate-850 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-violet-500 transition-all font-mono"
+              placeholder={editForm.db_type === 'google_sheets' ? 'https://docs.google.com/spreadsheets/...' : 'localhost'}
+            />
+          </div>
+
+          {#if editForm.db_type !== 'google_sheets'}
+            <!-- Port -->
+            <div class="space-y-1">
+              <span class="text-xs font-semibold text-slate-400 block font-sans">Port</span>
+              <input
+                type="text"
+                bind:value={editForm.port}
+                class="w-full bg-slate-950 border border-slate-850 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-violet-500 transition-all font-mono"
+                placeholder="5432"
+              />
+            </div>
+
+            <!-- Username -->
+            <div class="space-y-1">
+              <span class="text-xs font-semibold text-slate-400 block font-sans">Username</span>
+              <input
+                type="text"
+                bind:value={editForm.username}
+                class="w-full bg-slate-950 border border-slate-850 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-violet-500 transition-all font-mono"
+                placeholder="postgres"
+              />
+            </div>
+
+            <!-- Password -->
+            <div class="space-y-1 md:col-span-2">
+              <span class="text-xs font-semibold text-slate-400 block font-sans">Password</span>
+              <input
+                type="password"
+                bind:value={editForm.password}
+                class="w-full bg-slate-950 border border-slate-850 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-violet-500 transition-all font-mono"
+                placeholder="•••••••• (Để trống nếu giữ nguyên mật khẩu cũ)"
+              />
+            </div>
+          {/if}
+
+          <!-- Schedule Interval -->
+          <div class="space-y-1">
+            <span class="text-xs font-semibold text-slate-400 block font-sans">Schedule Interval</span>
+            <select
+              bind:value={editForm.schedule_interval}
+              class="w-full bg-slate-950 border border-slate-850 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-violet-500 transition-all capitalize font-sans"
+            >
+              <option value="manual">Manual</option>
+              <option value="hourly">Hourly</option>
+              <option value="daily">Daily</option>
+            </select>
+          </div>
+
+          <!-- Telegram Chat ID -->
+          <div class="space-y-1">
+            <span class="text-xs font-semibold text-slate-400 block font-sans">Telegram Chat ID (Alerts)</span>
+            <input
+              type="text"
+              bind:value={editForm.telegram_chat_id}
+              class="w-full bg-slate-950 border border-slate-850 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-violet-500 transition-all font-mono"
+              placeholder="optional"
+            />
+          </div>
+        </div>
+
+        <!-- Test Connection Button & Status -->
+        <div class="flex items-center space-x-3 pt-2">
+          <button
+            type="button"
+            on:click={testEditConnection}
+            disabled={testingConnection}
+            class="px-4 py-2 text-xs font-bold rounded-lg border border-slate-700 bg-slate-950 text-slate-200 hover:bg-slate-850 disabled:opacity-50 flex items-center space-x-1.5 transition-colors active:scale-95 cursor-pointer font-sans"
+          >
+            {#if testingConnection}
+              <svg class="animate-spin h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <span>Đang kiểm tra...</span>
+            {:else}
+              <span>Kiểm tra kết nối</span>
+            {/if}
+          </button>
+
+          {#if testSuccess}
+            <span class="text-xs text-emerald-400 font-semibold flex items-center space-x-1 font-sans">
+              <span class="h-2 w-2 rounded-full bg-emerald-400 inline-block"></span>
+              <span>Kết nối thành công!</span>
+            </span>
+          {/if}
+          {#if testError}
+            <span class="text-xs text-rose-400 font-semibold flex items-center space-x-1 font-sans">
+              <span class="h-2 w-2 rounded-full bg-rose-400 inline-block"></span>
+              <span>Lỗi kết nối</span>
+            </span>
+          {/if}
+        </div>
+
+        <!-- Discovered Tables checkboxes -->
+        {#if testSuccess && editDiscoveredTables.length > 0}
+          <div class="space-y-2 border-t border-slate-850 pt-4">
+            <span class="text-xs font-semibold text-slate-400 block font-sans">Select Tables to Sync</span>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-2 bg-slate-950 p-4 rounded-xl border border-slate-850 max-h-40 overflow-y-auto">
+              {#each editDiscoveredTables as table}
+                <label class="flex items-center space-x-2 text-xs text-slate-300 hover:text-slate-100 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editForm.tables.includes(table)}
+                    on:change={() => toggleTableSelection(table)}
+                    class="rounded border-slate-700 bg-slate-900 text-violet-600 focus:ring-violet-500"
+                  />
+                  <span class="font-mono">{table}</span>
+                </label>
+              {/each}
+            </div>
+          </div>
+
+          <!-- Detect table removal and show drop checkbox -->
+          {#if (editTargetConn?.tables || []).some(t => !editForm.tables.includes(t))}
+            <div class="space-y-2 border-t border-slate-850 pt-4 animate-slide-down">
+              <label class="flex items-start space-x-3 cursor-pointer group">
+                <input
+                  type="checkbox"
+                  bind:checked={dropRemovedTablesCheckbox}
+                  class="mt-1 rounded border-slate-700 bg-slate-950 text-violet-600 focus:ring-violet-500"
+                />
+                <span class="text-xs text-slate-400 group-hover:text-slate-200 transition-colors font-sans">
+                  Xóa các bảng đã loại bỏ khỏi Lakehouse (Trino) và SeaweedFS S3.
+                </span>
+              </label>
+
+              {#if dropRemovedTablesCheckbox}
+                <div class="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-300 flex items-start gap-2 font-sans">
+                  <svg class="w-4 h-4 text-rose-400 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                  <span>
+                    Cảnh báo: Các bảng bị bỏ chọn sẽ bị xóa sạch khỏi bộ nhớ Iceberg và S3!
+                  </span>
+                </div>
+              {/if}
+            </div>
+          {/if}
+        {/if}
+      </div>
+
+      <div class="px-6 py-4 border-t border-slate-800/85 bg-slate-950/40 flex items-center justify-end space-x-3">
+        <button
+          on:click={() => showEditModal = false}
+          class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-850 hover:bg-slate-800 text-slate-200 transition-colors font-sans"
+        >
+          Hủy bỏ
+        </button>
+        <button
+          on:click={saveEditConnection}
+          disabled={savingConnection || !testSuccess}
+          class="px-4 py-2 text-xs font-bold rounded-lg bg-violet-600 hover:bg-violet-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:opacity-50 text-white flex items-center space-x-1.5 transition-all active:scale-95 font-sans"
+        >
+          {#if savingConnection}
+            <svg class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span>Đang lưu...</span>
+          {:else}
+            <span>Lưu thay đổi</span>
+          {/if}
+        </button>
+      </div>
     </div>
   </div>
 {/if}
