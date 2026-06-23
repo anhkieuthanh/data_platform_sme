@@ -69,6 +69,18 @@ Khi container `dp-backend` khởi chạy, nó sẽ tự động chạy script `K
 
 ### Bước 4: Thiết Lập Metabase Để Nhúng Dashboard
 Để sử dụng tab Analytics Workspace nhúng báo cáo từ Metabase, cần thực hiện setup ban đầu:
+
+> [!TIP]
+> **Trường hợp Metabase không hiển thị màn hình cài đặt (Setup Wizard) hoặc bạn không đăng nhập được:**
+> Hãy chạy lệnh dưới đây trên terminal để xóa và tạo mới hoàn toàn cơ sở dữ liệu của Metabase, đưa Metabase trở lại trạng thái thiết lập ban đầu:
+> ```bash
+> docker compose stop metabase && \
+> docker exec dp-postgres psql -U postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'metabase_db' AND pid <> pg_backend_pid();" && \
+> docker exec dp-postgres psql -U postgres -c "DROP DATABASE IF EXISTS metabase_db;" && \
+> docker exec dp-postgres psql -U postgres -c "CREATE DATABASE metabase_db;" && \
+> docker compose start metabase
+> ```
+
 1. Mở trình duyệt và truy cập: `http://localhost:3001`.
 2. Hoàn thành các bước hướng dẫn thiết lập tài khoản Admin đầu tiên của Metabase (bạn có thể điền thông tin bất kỳ).
 3. Bỏ qua (Skip) bước cấu hình database ban đầu.

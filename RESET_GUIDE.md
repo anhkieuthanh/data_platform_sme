@@ -71,3 +71,11 @@ Nằm tại thư mục [reset_tools.py](file:///Users/atif/Public/Data_Platform/
   docker ps
   ```
 * **Lưu ý về Keycloak**: Nếu bạn gặp lỗi không thể đăng nhập sau khi reset, hãy tải lại trang ứng dụng frontend (F5 hoặc Hard Reload) để làm mới session/token của ứng dụng, tránh dùng lại JWT token cũ đã bị vô hiệu hóa sau khi xóa realm.
+* **Reset cơ sở dữ liệu Metabase**: Nếu Metabase không hiển thị màn hình cài đặt (Setup Wizard) hoặc bạn không đăng nhập được do cache dữ liệu cũ trong volume Postgres, hãy chạy lệnh sau:
+  ```bash
+  docker compose stop metabase && \
+  docker exec dp-postgres psql -U postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'metabase_db' AND pid <> pg_backend_pid();" && \
+  docker exec dp-postgres psql -U postgres -c "DROP DATABASE IF EXISTS metabase_db;" && \
+  docker exec dp-postgres psql -U postgres -c "CREATE DATABASE metabase_db;" && \
+  docker compose start metabase
+  ```
