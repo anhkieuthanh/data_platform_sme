@@ -30,8 +30,8 @@ class ConnectionTestPayload(BaseModel):
     @classmethod
     def validate_db_type(cls, v: str) -> str:
         v_clean = v.strip().lower()
-        if v_clean not in {"postgresql", "mysql", "google_sheets"}:
-            raise ValueError("Unsupported database type. Supported types: postgresql, mysql, google_sheets.")
+        if v_clean not in {"postgresql", "mysql", "google_sheets", "mongodb"}:
+            raise ValueError("Unsupported database type. Supported types: postgresql, mysql, google_sheets, mongodb.")
         return v_clean
 
     @field_validator("host")
@@ -79,6 +79,8 @@ class ConnectionTestPayload(BaseModel):
         db_type = info.data.get("db_type")
         if db_type == "google_sheets":
             return v_clean if v_clean else "google_sheets"
+        if db_type == "mongodb" and not v_clean:
+            return ""
         if not ALPHANUM_UNDER_DASH_REGEX.match(v_clean):
             raise ValueError("Username must contain only alphanumeric characters, underscores, or hyphens.")
         return v_clean
@@ -89,6 +91,8 @@ class ConnectionTestPayload(BaseModel):
         db_type = info.data.get("db_type")
         if db_type == "google_sheets":
             return v
+        if db_type == "mongodb" and not v:
+            return ""
         if "\x00" in v:
             raise ValueError("Password must not contain null bytes.")
         if len(v) < 1:
@@ -160,7 +164,9 @@ def test_connection(request: Request, payload: ConnectionTestPayload):
         db_name=payload.db_name
     )
     if not success:
-        raise HTTPException(status_code=400, detail=f"Database connection failed: {message}")
+        from app.services.error_parser import friendly_error_parser
+        friendly_msg = friendly_error_parser(message)
+        raise HTTPException(status_code=400, detail=f"Database connection failed: {friendly_msg}")
         
     try:
         tables = dlt_service.discover_schema(
@@ -177,7 +183,9 @@ def test_connection(request: Request, payload: ConnectionTestPayload):
             "tables": tables
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        from app.services.error_parser import friendly_error_parser
+        friendly_msg = friendly_error_parser(str(e))
+        raise HTTPException(status_code=400, detail=f"Database connection failed: {friendly_msg}")
 
 @router.post("/save")
 @limiter.limit("5/minute")

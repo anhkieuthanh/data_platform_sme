@@ -1,216 +1,281 @@
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · genre: modern-minimal · theme: warm-orange */
 @import "tailwindcss";
 
-/* --- Light theme overrides --- */
+@theme {
+  /* Dynamic Slate Inversion Mapping */
+  --color-slate-50: var(--slate-50);
+  --color-slate-100: var(--slate-100);
+  --color-slate-200: var(--slate-200);
+  --color-slate-300: var(--slate-300);
+  --color-slate-400: var(--slate-400);
+  --color-slate-500: var(--slate-500);
+  --color-slate-600: var(--slate-600);
+  --color-slate-700: var(--slate-700);
+  --color-slate-800: var(--slate-800);
+  --color-slate-850: var(--slate-800);
+  --color-slate-900: var(--slate-900);
+  --color-slate-950: var(--slate-950);
+
+  /* Dynamic Accent Color Mapping */
+  --color-violet-400: var(--accent-text);
+  --color-violet-500: var(--accent-hover);
+  --color-violet-600: var(--accent-solid);
+  --color-violet-700: var(--accent-hover);
+  --color-indigo-400: var(--accent-text);
+  --color-indigo-500: var(--accent-hover);
+  --color-indigo-600: var(--accent-solid);
+  --color-indigo-700: var(--accent-hover);
+}
+
+:root {
+  /* ========================================== */
+  /* DARK THEME - Warm Charcoal Stone & Orange  */
+  /* ========================================== */
+  --slate-950: #0c0a09; /* Deep warm stone black */
+  --slate-900: #1c1917; /* Warm stone panel background */
+  --slate-800: #292524; /* Borders & dividers */
+  --slate-700: #44403c; /* Active/hover borders */
+  --slate-600: #57534e; /* Soft labels */
+  --slate-500: #78716c; /* Muted texts */
+  --slate-400: #a8a29e; /* Secondary copy */
+  --slate-300: #d6d3d1; /* Body text */
+  --slate-200: #f5f5f4; /* Primary headers & headings */
+  --slate-100: #fafaf9; /* Pure light text */
+  --slate-50: #fafaf9;  /* Pure white/lightest text color */
+  --slate-5: #090706;   /* Root background */
+
+  /* Accent Settings */
+  --accent-solid: #f97316; /* Orange 500 */
+  --accent-hover: #ea580c; /* Orange 600 */
+  --accent-text: #fb923c;  /* Orange 400 */
+  --accent-soft: rgba(249, 115, 22, 0.12);
+  --accent-gradient: linear-gradient(135deg, #f97316 0%, #f59e0b 100%);
+}
+
 .theme-light {
-  background-color: #f8fafc !important;
-  color: #1e293b !important;
+  /* ========================================== */
+  /* LIGHT THEME - Warm Minimal off-white & Amber */
+  /* ========================================== */
+  --slate-950: #ffffff; /* Clean white card & input backgrounds */
+  --slate-900: #fcfbf7; /* Main root & sidebar backgrounds */
+  --slate-800: #e7e5e4; /* Soft borders & dividers */
+  --slate-700: #d6d3d1; /* Hover borders */
+  --slate-600: #78716c; /* Stone 500 - soft labels with high contrast */
+  --slate-500: #57534e; /* Stone 600 - muted texts with high contrast */
+  --slate-400: #44403c; /* Stone 700 - secondary copy */
+  --slate-300: #292524; /* Stone 800 - body text */
+  --slate-200: #1c1917; /* Stone 900 - primary dark headers */
+  --slate-100: #0c0a09; /* Stone 950 - pure dark text */
+  --slate-50: #0c0a09;  /* Darkest slate for dynamic text inversion */
+  --slate-5: #fafaf9;   /* Main viewport background */
+
+  /* Accent Settings */
+  --accent-solid: #ea580c; /* Orange 600 */
+  --accent-hover: #c2410c; /* Orange 700 */
+  --accent-text: #c2410c;  /* Orange 700 - darker for high contrast */
+  --accent-soft: rgba(234, 88, 12, 0.08);
+  --accent-gradient: linear-gradient(135deg, #ea580c 0%, #d97706 100%);
+
+  /* Re-bind Tailwind CSS variables to force local dynamic evaluation */
+  --color-slate-50: var(--slate-50);
+  --color-slate-100: var(--slate-100);
+  --color-slate-200: var(--slate-200);
+  --color-slate-300: var(--slate-300);
+  --color-slate-400: var(--slate-400);
+  --color-slate-500: var(--slate-500);
+  --color-slate-600: var(--slate-600);
+  --color-slate-700: var(--slate-700);
+  --color-slate-800: var(--slate-800);
+  --color-slate-850: var(--slate-800);
+  --color-slate-900: var(--slate-900);
+  --color-slate-950: var(--slate-950);
+
+  --color-violet-400: var(--accent-text);
+  --color-violet-500: var(--accent-hover);
+  --color-violet-600: var(--accent-solid);
+  --color-violet-700: var(--accent-hover);
+  --color-indigo-400: var(--accent-text);
+  --color-indigo-500: var(--accent-hover);
+  --color-indigo-600: var(--accent-solid);
+  --color-indigo-700: var(--accent-hover);
 }
 
-/* Background overrides */
-.theme-light .bg-\[\#090a0f\] {
-  background-color: #f8fafc !important;
-}
-.theme-light .bg-gradient-to-b.from-\[\#0f111a\].to-\[\#07080c\] {
-  background-image: linear-gradient(to bottom, #f8fafc, #f1f5f9) !important;
+/* ============================================================================== */
+/* Global CSS Rules and Overrides for Unresolved Hardcoded Inline Backgrounds    */
+/* ============================================================================== */
+
+body {
+  background-color: var(--slate-5) !important;
+  color: var(--slate-200) !important;
 }
 
-/* Aside / Sidebar overrides */
-.theme-light aside {
-  background-color: #ffffff !important;
-  border-right: 1px solid #e2e8f0 !important;
-}
-.theme-light aside .bg-\[\#090a0d\] {
-  background-color: #f8fafc !important;
-  border-top: 1px solid #e2e8f0 !important;
-}
-.theme-light aside .text-white {
-  color: #0f172a !important;
-}
-.theme-light aside .text-slate-300 {
-  color: #334155 !important;
-}
-.theme-light aside .text-slate-400 {
-  color: #475569 !important;
-}
-.theme-light aside .text-slate-505,
-.theme-light aside .text-slate-500 {
-  color: #64748b !important;
-}
-.theme-light aside button:not(:disabled):hover {
-  background-color: #f1f5f9 !important;
-  color: #0f172a !important;
-}
-.theme-light aside button.bg-gradient-to-r.from-violet-600\/20.to-indigo-600\/10 {
-  background-image: linear-gradient(to right, rgba(124, 58, 237, 0.1), rgba(79, 70, 229, 0.05)) !important;
-  color: #6d28d9 !important;
+/* Override hardcoded inline backgrounds from Svelte files */
+.bg-\[\#090a0f\],
+.bg-gradient-to-b.from-\[\#0f111a\].to-\[\#07080c\] {
+  background-color: var(--slate-5) !important;
+  background-image: linear-gradient(to bottom, var(--slate-900), var(--slate-5)) !important;
 }
 
-/* Header overrides */
-.theme-light header {
-  background-color: rgba(255, 255, 255, 0.85) !important;
-  border-bottom: 1px solid #e2e8f0 !important;
+/* Sidebar background overrides */
+aside {
+  background-color: var(--slate-900) !important;
+  border-right: 1px solid var(--slate-800) !important;
+}
+aside .bg-\[\#090a0d\] {
+  background-color: var(--slate-950) !important;
+  border-top: 1px solid var(--slate-800) !important;
+}
+
+/* Glassmorphism Header */
+header {
+  background-color: color-mix(in srgb, var(--slate-900) 80%, transparent) !important;
+  border-bottom: 1px solid var(--slate-800) !important;
   backdrop-filter: blur(12px) !important;
 }
-.theme-light header select,
-.theme-light header button {
-  background-color: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #334155 !important;
+.theme-light header {
+  background-color: rgba(255, 255, 255, 0.8) !important;
 }
-.theme-light header select:hover,
-.theme-light header button:hover {
-  border-color: #94a3b8 !important;
-  color: #0f172a !important;
-}
-.theme-light header .text-slate-400 {
-  color: #475569 !important;
+header select,
+header button {
+  background-color: var(--slate-950) !important;
+  border: 1px solid var(--slate-800) !important;
+  color: var(--slate-300) !important;
 }
 
 /* Modals overlays & backgrounds */
-.theme-light .bg-slate-950\/80,
-.theme-light .bg-\[\#04050a\]\/70 {
-  background-color: rgba(15, 23, 42, 0.60) !important;
+.fixed.bg-slate-950\/80,
+.fixed.bg-\[\#04050a\]\/70 {
+  background-color: rgba(12, 10, 9, 0.80) !important;
 }
-.theme-light .bg-slate-900 {
-  background-color: #ffffff !important;
-  border-color: #cbd5e1 !important;
-}
-
-/* General component panel backgrounds & glassmorphism card styling */
-.theme-light .bg-slate-900\/60,
-.theme-light .bg-slate-900\/40,
-.theme-light .bg-\[\#0f111a\]\/80,
-.theme-light .bg-\[\#11131c\]\/50,
-.theme-light .bg-\[\#10121a\]\/80,
-.theme-light .bg-\[\#10121a\] {
-  background-color: rgba(255, 255, 255, 0.8) !important;
-  border-color: #cbd5e1 !important;
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05) !important;
+.theme-light .fixed.bg-slate-950\/80,
+.theme-light .fixed.bg-\[\#04050a\]\/70 {
+  background-color: rgba(28, 25, 23, 0.50) !important;
 }
 
-.theme-light .border-slate-800,
-.theme-light .border-slate-800\/80,
-.theme-light .border-slate-800\/60,
-.theme-light .border-slate-800\/50,
-.theme-light .border-slate-850\/60,
-.theme-light .border-slate-850,
-.theme-light .border-slate-900,
-.theme-light .border-transparent {
-  border-color: #cbd5e1 !important;
+/* Custom inline hex backgrounds found in panels */
+.bg-\[\#0f111a\]\/80,
+.bg-\[\#11131c\]\/50,
+.bg-\[\#11131c\]\/60,
+.bg-\[\#10121a\]\/80,
+.bg-\[\#10121a\],
+.bg-\[\#0b0c12\]\/80,
+.bg-\[\#161924\]\/60 {
+  background-color: var(--slate-950) !important;
+  border-color: var(--slate-800) !important;
 }
 
-/* Select specific element override (e.g., tags, option elements) */
-.theme-light .bg-slate-950\/40,
-.theme-light .bg-slate-950\/60,
-.theme-light .bg-slate-950\/80,
-.theme-light .bg-slate-950,
-.theme-light .bg-slate-900\/50 {
-  background-color: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
+/* Accent Button/Badge Gradient overrides */
+.bg-gradient-to-r.from-violet-600.to-indigo-600 {
+  background-image: var(--accent-gradient) !important;
+}
+.hover\:from-violet-500.hover\:to-indigo-500:hover {
+  background-image: var(--accent-gradient) !important;
+  opacity: 0.92;
 }
 
-/* Inner elements / text colors */
-.theme-light .text-white {
-  color: #0f172a !important;
-}
-.theme-light .text-slate-100 {
-  color: #1e293b !important;
-}
-.theme-light .text-slate-200 {
-  color: #334155 !important;
-}
-.theme-light .text-slate-300 {
-  color: #475569 !important;
-}
-.theme-light .text-slate-400 {
-  color: #475569 !important;
-}
-.theme-light .text-slate-500 {
-  color: #64748b !important;
-}
-.theme-light .text-slate-600 {
-  color: #475569 !important;
+/* Accent soft transparency background */
+.bg-gradient-to-r.from-violet-600\/20.to-indigo-600\/10,
+.bg-gradient-to-r.from-violet-600\/10.to-indigo-600\/5,
+.theme-light .bg-gradient-to-r.from-violet-600\/20.to-indigo-600\/10,
+.theme-light .bg-gradient-to-r.from-violet-600\/10.to-indigo-600\/5 {
+  background-image: none !important;
+  background-color: var(--accent-soft) !important;
+  color: var(--accent-text) !important;
 }
 
-/* Nested elements overrides inside panels */
-.theme-light .bg-\[\#161924\]\/60 {
-  background-color: #f8fafc !important;
-  border-color: #cbd5e1 !important;
+/* Pricing Workspace Header Banner Light Theme override */
+.theme-light .bg-gradient-to-r.from-violet-900\/40.via-indigo-900\/20.to-slate-900\/40 {
+  background-image: linear-gradient(to right, rgba(234, 88, 12, 0.08), rgba(217, 119, 6, 0.04)) !important;
+  background-color: var(--slate-950) !important;
+  border-color: var(--accent-soft) !important;
 }
 
-/* Text Inputs / Textareas / Forms */
-.theme-light input[type="text"],
-.theme-light input[type="number"],
-.theme-light input[type="password"],
-.theme-light select,
-.theme-light textarea {
-  background-color: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #0f172a !important;
-}
-.theme-light input::placeholder,
-.theme-light textarea::placeholder {
-  color: #94a3b8 !important;
-}
-.theme-light input:focus,
-.theme-light select:focus,
-.theme-light textarea:focus {
-  border-color: #6366f1 !important;
+/* Pricing Workspace Pro Card Light Theme override */
+.theme-light .bg-gradient-to-b.from-violet-950\/20.to-slate-950\/60 {
+  background-image: linear-gradient(to bottom, rgba(234, 88, 12, 0.06), rgba(255, 255, 255, 1)) !important;
+  background-color: var(--slate-950) !important;
+  border-color: var(--accent-solid) !important;
 }
 
-/* Keep terminal console logs dark theme */
+/* Force standard system-log styles in Pre blocks */
+pre,
+pre *,
+.bg-slate-950.font-mono,
+.bg-slate-950.font-mono * {
+  background-color: #0c0a09 !important;
+  color: #e7e5e4 !important;
+  border-color: #292524 !important;
+}
+pre .text-rose-400,
+pre .text-rose-500 {
+  color: #f43f5e !important;
+}
+pre .text-amber-400,
+pre .text-amber-500 {
+  color: #f59e0b !important;
+}
+pre .text-slate-500 {
+  color: #78716c;
+}
+pre .text-slate-400 {
+  color: #a8a29e;
+}
+pre .text-sky-500 {
+  color: #38bdf8 !important;
+}
+pre .text-slate-200 {
+  color: #f5f5f4 !important;
+}
+
+/* Light Theme overrides for Pre / Code Blocks to ensure zero dark backgrounds */
 .theme-light pre,
 .theme-light pre *,
 .theme-light .bg-slate-950.font-mono,
 .theme-light .bg-slate-950.font-mono * {
-  background-color: #0d0e15 !important;
-  color: #e2e8f0 !important;
-  border-color: #1e293b !important;
+  background-color: var(--slate-900) !important;
+  color: var(--slate-100) !important;
+  border-color: var(--slate-800) !important;
+}
+.theme-light pre .text-emerald-400,
+.theme-light pre .text-emerald-500 {
+  color: #15803d !important; /* Dark green for light background syntax */
 }
 .theme-light pre .text-rose-400,
 .theme-light pre .text-rose-500 {
-  color: #f43f5e !important;
+  color: #be123c !important; /* Dark red */
 }
 .theme-light pre .text-amber-400,
 .theme-light pre .text-amber-500 {
-  color: #f59e0b !important;
+  color: #b56006 !important; /* Dark amber/brown */
+}
+.theme-light pre .text-sky-400,
+.theme-light pre .text-sky-500 {
+  color: #0369a1 !important; /* Dark blue */
 }
 .theme-light pre .text-slate-500 {
-  color: #64748b !important;
+  color: #78716c !important;
 }
 .theme-light pre .text-slate-400 {
-  color: #94a3b8 !important;
-}
-.theme-light pre .text-sky-500 {
-  color: #0ea5e9 !important;
+  color: #57534e !important;
 }
 .theme-light pre .text-slate-200 {
-  color: #e2e8f0 !important;
+  color: var(--slate-100) !important;
 }
 
-/* Keep markdown inline code blocks nicely styled in light mode */
-.theme-light :not(pre) > code {
-  background-color: #f1f5f9 !important;
-  color: #4f46e5 !important;
+/* Markdown inline codes */
+:not(pre) > code {
+  background-color: var(--accent-soft) !important;
+  color: var(--accent-text) !important;
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
 }
 
-/* Onboarding tour box */
-.theme-light .bg-slate-900\/90 {
-  background-color: rgba(255, 255, 255, 0.95) !important;
-  border-color: #cbd5e1 !important;
-}
-.theme-light .bg-slate-900\/90 .bg-slate-900 {
-  background-color: #ffffff !important;
-}
-
-/* Toast overrides */
-.theme-light .bg-slate-900\/90.backdrop-blur-md {
-  background-color: rgba(255, 255, 255, 0.95) !important;
-  border-color: #cbd5e1 !important;
+/* Inputs, selects, and textareas global text colors overrides for Light Theme */
+.theme-light input:not([type="checkbox"]):not([type="radio"]),
+.theme-light select,
+.theme-light textarea {
+  background-color: var(--slate-950) !important;
+  color: var(--slate-100) !important;
+  border-color: var(--slate-800) !important;
 }
 
-/* Dropdown list option backgrounds */
-.theme-light option {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-}

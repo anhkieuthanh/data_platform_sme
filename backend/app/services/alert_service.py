@@ -55,7 +55,7 @@ class AlertService:
                 host=TRINO_HOST,
                 port=TRINO_PORT,
                 user="admin",
-                catalog="iceberg_native"
+                catalog="catalog_iceberg"
             )
             cursor = conn.cursor()
             

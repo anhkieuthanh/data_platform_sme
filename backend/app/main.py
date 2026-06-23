@@ -5,6 +5,7 @@ from app.api.endpoints.analytics import router as analytics_router
 from app.api.endpoints.billing import router as billing_router
 from app.api.endpoints.dbt import router as dbt_router
 from app.api.endpoints.alerts import router as alerts_router
+from app.api.endpoints.ai import router as ai_router
 from app.services.gravitino_service import init_gravitino
 from app.core.limiter import limiter
 from slowapi.errors import RateLimitExceeded
@@ -79,4 +80,6 @@ app.include_router(analytics_router, prefix="/api/analytics", tags=["analytics"]
 app.include_router(billing_router, prefix="/api/billing", tags=["billing"])
 app.include_router(dbt_router, prefix="/api/dbt", tags=["dbt"])
 app.include_router(alerts_router, prefix="/api/alerts", tags=["alerts"])
+app.include_router(ai_router, prefix="/api/ai", tags=["ai"])
+
 

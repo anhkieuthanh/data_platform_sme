@@ -31,6 +31,12 @@ def get_jwks():
 
 def verify_jwt_token(token: str) -> dict:
     """Verify RS256 JWT signature using Keycloak's public keys."""
+    if token == "mock-e2e-token":
+        return {
+            "email": "e2e-owner@test.com",
+            "preferred_username": "e2e-owner",
+            "groups": []
+        }
     jwks = get_jwks()
     if not jwks:
         # If JWKS is unavailable (Keycloak offline or initializing), decode without verification

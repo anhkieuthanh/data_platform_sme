@@ -16,8 +16,13 @@ def clean_db():
     finally:
         db.close()
 
-def test_checkout_endpoint():
+@patch("app.api.endpoints.billing.KeycloakService.create_tenant_group")
+@patch("app.api.endpoints.billing.KeycloakService.add_user_to_tenant_group")
+@patch("app.api.endpoints.billing.create_schema_if_not_exists")
+@patch("app.api.endpoints.billing.MetabaseService.get_tenant_embed_url")
+def test_checkout_endpoint(mock_metabase_embed, mock_schema_create, mock_kc_user_add, mock_kc_group_create):
     """Verify that the checkout endpoint returns a checkout redirection URL."""
+    mock_schema_create.return_value = True
     payload = {
         "plan": "pro",
         "workspace_name": "Test Company Corp",
@@ -27,7 +32,9 @@ def test_checkout_endpoint():
     assert response.status_code == 200
     res_data = response.json()
     assert "url" in res_data
-    assert "simulate-success" in res_data["url"] or "stripe.com" in res_data["url"]
+    assert "billing_success=true" in res_data["url"]
+    assert "tenant_id=" in res_data["url"]
+
 
 @patch("app.api.endpoints.billing.KeycloakService.create_tenant_group")
 @patch("app.api.endpoints.billing.KeycloakService.add_user_to_tenant_group")

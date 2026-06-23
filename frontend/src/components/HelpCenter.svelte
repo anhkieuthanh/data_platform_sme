@@ -102,7 +102,7 @@
               : 'bg-slate-950/40 hover:bg-slate-900/30 border-slate-900 text-slate-400 hover:text-slate-200'}"
           >
             <span class="text-xs font-bold uppercase tracking-wider text-violet-500">{guide.category}</span>
-            <span class="text-sm font-semibold truncate group-hover:text-white transition-colors">{guide.title}</span>
+            <span class="text-sm font-semibold truncate group-hover:text-slate-100 transition-colors">{guide.title}</span>
             <span class="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">{guide.summary}</span>
           </button>
         {/each}
@@ -119,13 +119,13 @@
           <div class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-wide bg-violet-500/10 text-violet-400 border border-violet-500/20">
             {activeArticle.category}
           </div>
-          <h2 class="text-2xl lg:text-3xl font-extrabold text-white">{activeArticle.title}</h2>
+          <h2 class="text-2xl lg:text-3xl font-extrabold text-slate-100">{activeArticle.title}</h2>
           <p class="text-sm text-slate-400 leading-relaxed italic">{activeArticle.summary}</p>
         </div>
 
         <!-- Body Content -->
         <div class="prose prose-invert max-w-none text-slate-300 space-y-5 text-sm leading-relaxed 
-          [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-white [&_h3]:mt-6 [&_h3]:mb-2
+          [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-slate-100 [&_h3]:mt-6 [&_h3]:mb-2
           [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-3
           [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-2
           [&_code]:bg-slate-950 [&_code]:text-violet-400 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:font-mono [&_code]:text-xs

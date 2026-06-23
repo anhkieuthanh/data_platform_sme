@@ -183,7 +183,7 @@
   <!-- Title section -->
   <div class="flex items-center justify-between">
     <div>
-      <h2 class="text-2xl font-bold text-white">System Monitor</h2>
+      <h2 class="text-2xl font-bold text-slate-100">System Monitor</h2>
       <p class="text-sm text-slate-400">Monitor scheduled pipelines, health status, and live orchestration runs on Dagster.</p>
     </div>
     <div class="flex items-center space-x-2 text-xs font-semibold bg-violet-500/10 border border-violet-500/20 text-violet-400 px-3 py-1.5 rounded-full">
@@ -195,11 +195,11 @@
   <div class="grid grid-cols-1 md:grid-cols-4 gap-4 animate-slide-up">
     <div class="bg-slate-900/40 p-5 rounded-2xl border border-slate-800/80 backdrop-blur-sm shadow-lg hover:border-slate-700/50 transition-all duration-300">
       <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Active Sources</span>
-      <span class="text-3xl font-extrabold text-white">{activeCount}</span>
+      <span class="text-3xl font-extrabold text-slate-100">{activeCount}</span>
     </div>
     <div class="bg-slate-900/40 p-5 rounded-2xl border border-slate-800/80 backdrop-blur-sm shadow-lg hover:border-slate-700/50 transition-all duration-300">
       <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Total Executions</span>
-      <span class="text-3xl font-extrabold text-white">{totalRuns}</span>
+      <span class="text-3xl font-extrabold text-slate-100">{totalRuns}</span>
     </div>
     <div class="bg-slate-900/40 p-5 rounded-2xl border border-slate-800/80 backdrop-blur-sm shadow-lg hover:border-slate-700/50 transition-all duration-300">
       <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Success Rate</span>
@@ -207,7 +207,7 @@
     </div>
     <div class="bg-slate-900/40 p-5 rounded-2xl border border-slate-800/80 backdrop-blur-sm shadow-lg hover:border-slate-700/50 transition-all duration-300">
       <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Platform Status</span>
-      <span class="text-3xl font-extrabold text-white flex items-center space-x-1.5">
+      <span class="text-3xl font-extrabold text-slate-100 flex items-center space-x-1.5">
         <span class="h-3 w-3 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
         <span class="text-base text-slate-200">Healthy</span>
       </span>
@@ -384,13 +384,13 @@
       <!-- Modal header -->
       <div class="px-6 py-4 border-b border-slate-800/80 flex items-center justify-between bg-slate-950/40">
         <div>
-          <h3 class="text-base font-bold text-white font-mono">{selectedRunJob}</h3>
+          <h3 class="text-base font-bold text-slate-100 font-mono">{selectedRunJob}</h3>
           <p class="text-xs text-slate-400 font-mono mt-0.5">Run ID: {selectedRunId}</p>
         </div>
         <button 
           on:click={closeLogsModal}
           aria-label="Close"
-          class="text-slate-400 hover:text-white transition-colors"
+          class="text-slate-400 hover:text-slate-100 transition-colors"
         >
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -476,7 +476,7 @@
         </div>
         <button 
           on:click={closeLogsModal}
-          class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-850 hover:bg-slate-800 text-white transition-colors"
+          class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-850 hover:bg-slate-800 text-slate-200 transition-colors"
         >
           Close
         </button>

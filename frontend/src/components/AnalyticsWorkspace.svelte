@@ -72,7 +72,7 @@
   <!-- Title section -->
   <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div>
-      <h2 class="text-2xl font-bold text-white">Analytics Workspace</h2>
+      <h2 class="text-2xl font-bold text-slate-100">Analytics Workspace</h2>
       <p class="text-sm text-slate-400">View your processed data directly through embedded Metabase dashboard templates.</p>
     </div>
     
@@ -147,7 +147,7 @@
               <span class="text-sm font-semibold text-slate-400">Total Sales Revenue</span>
               <span class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">+15.2%</span>
             </div>
-            <div class="text-3xl font-extrabold text-white">$4,235.50</div>
+            <div class="text-3xl font-extrabold text-slate-100">$4,235.50</div>
             <p class="text-xs text-slate-500">Aggregated from Iceberg table <span class="font-mono">orders</span></p>
           </div>
 
@@ -156,7 +156,7 @@
               <span class="text-sm font-semibold text-slate-400">Completed Orders</span>
               <span class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">+8.0</span>
             </div>
-            <div class="text-3xl font-extrabold text-white">8 orders</div>
+            <div class="text-3xl font-extrabold text-slate-100">8 orders</div>
             <p class="text-xs text-slate-500">Row count from database sync</p>
           </div>
 
@@ -165,7 +165,7 @@
               <span class="text-sm font-semibold text-slate-400">Active E-com Customers</span>
               <span class="text-xs font-bold text-violet-400 bg-violet-500/10 px-2 py-0.5 rounded">Stable</span>
             </div>
-            <div class="text-3xl font-extrabold text-white">5 Users</div>
+            <div class="text-3xl font-extrabold text-slate-100">5 Users</div>
             <p class="text-xs text-slate-500">Distinct emails synced via dlt</p>
           </div>
         </div>
@@ -179,7 +179,7 @@
               <div>
                 <div class="flex justify-between text-xs font-semibold text-slate-400 mb-1.5">
                   <span>Electronics</span>
-                  <span class="text-white font-mono">$3,950.00 (93.3%)</span>
+                  <span class="text-slate-100 font-mono">$3,950.00 (93.3%)</span>
                 </div>
                 <div class="w-full bg-slate-900 rounded-full h-2">
                   <div class="bg-violet-500 h-2 rounded-full" style="width: 93.3%"></div>
@@ -188,7 +188,7 @@
               <div>
                 <div class="flex justify-between text-xs font-semibold text-slate-400 mb-1.5">
                   <span>Accessories</span>
-                  <span class="text-white font-mono">$270.00 (6.4%)</span>
+                  <span class="text-slate-100 font-mono">$270.00 (6.4%)</span>
                 </div>
                 <div class="w-full bg-slate-900 rounded-full h-2">
                   <div class="bg-indigo-500 h-2 rounded-full" style="width: 6.4%"></div>
@@ -197,7 +197,7 @@
               <div>
                 <div class="flex justify-between text-xs font-semibold text-slate-400 mb-1.5">
                   <span>Books</span>
-                  <span class="text-white font-mono">$15.50 (0.3%)</span>
+                  <span class="text-slate-100 font-mono">$15.50 (0.3%)</span>
                 </div>
                 <div class="w-full bg-slate-900 rounded-full h-2">
                   <div class="bg-emerald-500 h-2 rounded-full" style="width: 0.3%"></div>

@@ -132,3 +132,40 @@ def test_google_sheets_payload_invalid_url():
         ConnectionTestPayload(**payload)
     assert "Google Sheets URL must be a valid docs.google.com/spreadsheets link" in str(excinfo.value)
 
+
+def test_mongodb_payload_valid():
+    payload = {
+        "db_type": "mongodb",
+        "host": "localhost",
+        "port": "27017",
+        "db_name": "test_db",
+        "username": "admin",
+        "password": "secretpassword"
+    }
+    obj = ConnectionTestPayload(**payload)
+    assert obj.db_type == "mongodb"
+    assert obj.host == "localhost"
+    assert obj.port == "27017"
+    assert obj.db_name == "test_db"
+    assert obj.username == "admin"
+    assert obj.password == "secretpassword"
+
+
+def test_mongodb_payload_empty_credentials():
+    payload = {
+        "db_type": "mongodb",
+        "host": "127.0.0.1",
+        "port": "27017",
+        "db_name": "local",
+        "username": "",
+        "password": ""
+    }
+    obj = ConnectionTestPayload(**payload)
+    assert obj.db_type == "mongodb"
+    assert obj.host == "127.0.0.1"
+    assert obj.port == "27017"
+    assert obj.db_name == "local"
+    assert obj.username == ""
+    assert obj.password == ""
+
+

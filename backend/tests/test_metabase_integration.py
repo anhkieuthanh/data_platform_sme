@@ -13,6 +13,9 @@ def clean_db():
     try:
         db.query(ConnectionModel).delete()
         db.commit()
+        yield
+        db.query(ConnectionModel).delete()
+        db.commit()
     finally:
         db.close()
 

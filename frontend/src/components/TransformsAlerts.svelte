@@ -299,7 +299,7 @@
       <div class="lg:col-span-1 space-y-6">
         <div class="bg-slate-900/60 backdrop-blur-md border border-slate-800/80 p-6 rounded-2xl">
           <div class="flex justify-between items-center mb-4">
-            <h3 class="font-bold text-white text-base">dbt SQL Models</h3>
+            <h3 class="font-bold text-slate-100 text-base">dbt SQL Models</h3>
             <button 
               on:click={clearDbtForm}
               class="text-xs bg-slate-800 hover:bg-slate-700 text-violet-400 font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700/50 transition cursor-pointer"
@@ -318,7 +318,7 @@
                 <div 
                   class="p-3.5 rounded-xl border transition flex justify-between items-center
                   {selectedDbtModelId === model.id 
-                    ? 'bg-violet-950/20 border-violet-500/50 text-white' 
+                    ? 'bg-violet-500/10 border-violet-500 text-violet-400 font-semibold' 
                     : 'bg-slate-950/40 border-slate-800/50 text-slate-300 hover:border-slate-700'}"
                 >
                   <button 
@@ -343,7 +343,7 @@
         </div>
 
         <div class="bg-slate-900/60 backdrop-blur-md border border-slate-800/80 p-6 rounded-2xl space-y-4">
-          <h4 class="font-bold text-white text-sm">Thực thi dbt Compiler</h4>
+          <h4 class="font-bold text-slate-100 text-sm">Thực thi dbt Compiler</h4>
           <p class="text-xs text-slate-400 leading-relaxed">
             Biên dịch và chạy tất cả các dbt SQL model ở trên Trino để tạo ra các bảng tổng hợp/sạch tại schema <b>_analytics</b>.
           </p>
@@ -373,7 +373,7 @@
         <!-- Editor Form -->
         <div class="bg-slate-900/60 backdrop-blur-md border border-slate-800/80 p-6 rounded-2xl space-y-4">
           <div class="flex justify-between items-center">
-            <h3 class="font-bold text-white text-base">
+            <h3 class="font-bold text-slate-100 text-base">
               {selectedDbtModelId ? 'Edit Model SQL' : 'Create New Model SQL'}
             </h3>
             {#if selectedDbtModelId}
@@ -394,7 +394,7 @@
                 placeholder="ví dụ: revenue_by_day"
                 bind:value={dbtModelName}
                 disabled={selectedDbtModelId !== null}
-                class="w-full bg-slate-950/80 border border-slate-800 focus:border-violet-500 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-violet-500 transition duration-200"
+                class="w-full bg-slate-950/80 border border-slate-800 focus:border-violet-500 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-violet-500 transition duration-200"
               />
               {#if selectedDbtModelId === null}
                 <p class="text-[10px] text-slate-500 mt-1">Chỉ sử dụng chữ cái, chữ số và dấu gạch dưới.</p>
@@ -453,7 +453,7 @@
       <div class="lg:col-span-1 space-y-6">
         <div class="bg-slate-900/60 backdrop-blur-md border border-slate-800/80 p-6 rounded-2xl">
           <div class="flex justify-between items-center mb-4">
-            <h3 class="font-bold text-white text-base">Alert Rules</h3>
+            <h3 class="font-bold text-slate-100 text-base">Alert Rules</h3>
             <button 
               on:click={clearAlertForm}
               class="text-xs bg-slate-800 hover:bg-slate-700 text-violet-400 font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700/50 transition cursor-pointer"
@@ -472,7 +472,7 @@
                 <div 
                   class="p-4 rounded-xl border transition flex flex-col space-y-3
                   {selectedAlertId === alert.id 
-                    ? 'bg-violet-950/10 border-violet-500/50 text-white' 
+                    ? 'bg-violet-500/10 border-violet-500 text-violet-400 font-semibold' 
                     : 'bg-slate-950/40 border-slate-800/50 text-slate-300 hover:border-slate-700'}"
                 >
                   <div class="flex justify-between items-start">
@@ -523,7 +523,7 @@
       <div class="lg:col-span-2 space-y-6">
         <div class="bg-slate-900/60 backdrop-blur-md border border-slate-800/80 p-6 rounded-2xl space-y-4">
           <div class="flex justify-between items-center">
-            <h3 class="font-bold text-white text-base">
+            <h3 class="font-bold text-slate-100 text-base">
               {selectedAlertId ? 'Edit Alert Rule' : 'Create New Alert Rule'}
             </h3>
             {#if selectedAlertId}
@@ -544,7 +544,7 @@
                   type="text"
                   placeholder="ví dụ: Doanh thu thấp hơn $500"
                   bind:value={alertName}
-                  class="w-full bg-slate-950/80 border border-slate-800 focus:border-violet-500 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-violet-500 transition duration-200"
+                  class="w-full bg-slate-950/80 border border-slate-800 focus:border-violet-500 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-violet-500 transition duration-200"
                 />
               </div>
 
@@ -610,7 +610,7 @@
                   type="number"
                   placeholder="500"
                   bind:value={alertValue}
-                  class="w-full bg-slate-950/80 border border-slate-800 focus:border-violet-500 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-violet-500 transition duration-200"
+                  class="w-full bg-slate-950/80 border border-slate-800 focus:border-violet-500 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-violet-500 transition duration-200"
                 />
               </div>
             </div>
@@ -624,7 +624,7 @@
                 type="text"
                 placeholder="ví dụ: -1002234123456 (để trống nếu dùng chat ID mặc định của kết nối)"
                 bind:value={alertTelegramChatId}
-                class="w-full bg-slate-950/80 border border-slate-800 focus:border-violet-500 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-violet-500 transition duration-200"
+                class="w-full bg-slate-950/80 border border-slate-800 focus:border-violet-500 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-violet-500 transition duration-200"
               />
               <p class="text-[10px] text-slate-500 mt-1">Dùng để phân chia kênh cảnh báo về các group Telegram chuyên trách khác nhau.</p>
             </div>

@@ -42,6 +42,12 @@ export async function initializeTenantsFromAuth() {
         activeTenant.set(active);
         console.log('[Tenant Store] Loaded tenants from DB:', userTenants);
         return;
+      } else {
+        // API succeeded but returned 0 workspaces
+        tenantsStore.set([]);
+        activeTenant.set({ id: 'unprovisioned', name: 'No Active Workspace' });
+        console.log('[Tenant Store] Succeeded to load tenants but 0 workspaces found.');
+        return;
       }
     }
   } catch (e) {

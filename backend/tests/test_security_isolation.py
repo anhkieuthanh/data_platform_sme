@@ -15,6 +15,10 @@ def clean_db():
         db.query(ConnectionRunModel).delete()
         db.query(ConnectionModel).delete()
         db.commit()
+        yield
+        db.query(ConnectionRunModel).delete()
+        db.query(ConnectionModel).delete()
+        db.commit()
     finally:
         db.close()
 

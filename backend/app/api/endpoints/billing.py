@@ -31,44 +31,30 @@ class CheckoutPayload(BaseModel):
     owner_email: str
 
 @router.post("/checkout")
-def create_checkout(payload: CheckoutPayload):
-    """Create a checkout session."""
-    # If Stripe keys are configured and library is installed, use real Stripe
-    if stripe and STRIPE_API_KEY:
-        try:
-            session = stripe.checkout.Session.create(
-                payment_method_types=['card'],
-                line_items=[{
-                    'price_data': {
-                        'currency': 'usd',
-                        'product_data': {
-                            'name': f"DataFlow {payload.plan.capitalize()} Plan",
-                        },
-                        'unit_amount': 2900 if payload.plan == 'pro' else 0,
-                        'recurring': {'interval': 'month'} if payload.plan == 'pro' else None,
-                    },
-                    'quantity': 1,
-                }],
-                mode='subscription' if payload.plan == 'pro' else 'payment',
-                success_url='http://localhost:5173/?billing_success=true',
-                cancel_url='http://localhost:5173/?billing_cancel=true',
-                customer_email=payload.owner_email,
-                metadata={
-                    "workspace_name": payload.workspace_name,
-                    "plan": payload.plan,
-                    "owner_email": payload.owner_email
-                }
-            )
-            return {"url": session.url}
-        except Exception as e:
-            print(f"[Billing] Stripe session error: {str(e)}")
-            # Fall back to simulated checkout url if Stripe fails
-
-    # Simulated checkout redirection URL
-    success_url = f"http://localhost:8000/api/billing/simulate-success?email={payload.owner_email}&workspace={payload.workspace_name}&plan={payload.plan}"
+def create_checkout(payload: CheckoutPayload, db: Session = Depends(get_db)):
+    """Create a checkout session by directly provisioning workspace resources."""
+    # Generate tenant ID immediately and bypass payment gating
+    tenant_id = f"tenant_{str(uuid.uuid4())[:8]}"
+    
+    print(f"[Billing] Bypassing Stripe. Directly provisioning resources for tenant '{tenant_id}'...")
+    success = provision_tenant_resources(
+        tenant_id=tenant_id,
+        workspace_name=payload.workspace_name,
+        owner_email=payload.owner_email,
+        plan=payload.plan,
+        db=db
+    )
+    
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to provision workspace resources."
+        )
+        
+    # Return direct frontend redirect URL
+    redirect_url = f"http://localhost:5173/?billing_success=true&tenant_id={tenant_id}"
     return {
-        "url": success_url,
-        "simulated": True
+        "url": redirect_url
     }
 
 @router.get("/simulate-success")

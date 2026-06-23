@@ -13,7 +13,6 @@
     analytics: ['Workspace', 'Analytics', 'Metabase Dashboard'],
     transforms: ['Workspace', 'Transforms', 'dbt & Alerts'],
     users: ['Admin', 'Identity', 'User Management'],
-    billing: ['Admin', 'Billing', 'Pricing Plans'],
     help: ['Support', 'Help Center', 'Documentation'],
   };
 

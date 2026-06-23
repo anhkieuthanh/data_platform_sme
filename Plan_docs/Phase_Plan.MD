@@ -50,4 +50,17 @@ Tự động hóa Onboarding: Khách hàng tự đăng ký tài khoản, tự x�
 
 Tài liệu (Documentation): Xây dựng bộ tài liệu hướng dẫn sử dụng, video tutorial rõ ràng ngay trên Portal.
 
-Mục tiêu đầu ra: Sản phẩm có thể tự "chạy" và đem lại Doanh thu định kỳ (MRR), đội ngũ kỹ thuật chuyển sang chế độ duy trì và phát triển tính năng nâng cao (như tích hợp AI Chatbot để hỏi đáp dữ liệu).
+Mục tiêu đầu ra: Sản phẩm có thể tự "chạy" và đem lại Doanh thu định kỳ (MRR), đội ngũ kỹ thuật chuyển sang chế độ duy trì và phát triển tính năng nâng cao.
+
+---
+
+Phase 5: Enterprise Scaling, AI Co-Pilot & Reverse ETL - Hoàn thiện Hệ sinh thái & Kế hoạch mở rộng doanh nghiệp
+Giai đoạn này tập trung đưa nền tảng dữ liệu SME lên tiêu chuẩn doanh nghiệp lớn, tích hợp sâu trí tuệ nhân tạo và kích hoạt dữ liệu ngược (Reverse ETL) để tối đa hóa giá trị dữ liệu.
+
+Tính năng bổ sung (Enterprise Features):
+- **Trợ lý Dữ liệu AI (AI Co-Pilot)**: Hỗ trợ truy vấn và tự động gợi ý biểu đồ bằng ngôn ngữ tự nhiên (Text-to-SQL). Tự động tạo tài liệu mô tả dữ liệu (AI metadata enrichment).
+- **Đồng bộ ngược dữ liệu (Reverse ETL)**: Đẩy ngược dữ liệu đã phân tích từ Lakehouse về các công cụ vận hành như CRM (HubSpot), Google Sheets, Mailchimp để kích hoạt chiến dịch tự động.
+- **Quản trị dữ liệu & Bảo mật nâng cao (Governance & Security)**: Che giấu thông tin nhạy cảm ở cấp độ cột (Column-level Data Masking), hiển thị sơ đồ luồng dữ liệu trực quan (Data Lineage) và ghi nhật ký kiểm toán (Audit Logs).
+- **Giám sát chất lượng & Phòng ngừa Schema Drift**: Tích hợp các luật kiểm thử dữ liệu thô (Data Quality) và tự động dừng đồng bộ khi phát hiện thay đổi cấu trúc bảng nguồn (Schema Drift Protection).
+
+Mục tiêu đầu ra: Nền tảng sẵn sàng cung cấp cho các khách hàng Enterprise quy mô lớn có yêu cầu khắt khe về bảo mật dữ liệu, chất lượng dữ liệu và tự động hóa quy trình nghiệp vụ thông minh.

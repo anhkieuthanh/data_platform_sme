@@ -97,16 +97,32 @@ def verify_connection(db_type, host, port, username, password, db_name):
     if db_type == "google_sheets":
         spreadsheet_id = extract_spreadsheet_id(host)
         if not spreadsheet_id:
-            return False, "Định dạng URL Google Sheets không hợp lệ."
+            return False, "Invalid Google Sheets URL format."
         try:
             url = f"https://docs.google.com/spreadsheets/d/{spreadsheet_id}/gviz/tq?tqx=out:csv"
             res = requests.get(url, timeout=10)
             if res.status_code == 200:
                 return True, "Success"
             else:
-                return False, f"Không thể kết nối tới Google Sheet (HTTP {res.status_code}). Đảm bảo link được chia sẻ công khai."
+                return False, f"Could not connect to Google Sheet (HTTP {res.status_code}). Ensure the link is publicly shared."
         except Exception as e:
-            return False, f"Lỗi kết nối Google Sheets: {str(e)}"
+            return False, f"Google Sheets connection failed: {str(e)}"
+
+    if db_type == "mongodb":
+        from pymongo import MongoClient
+        try:
+            if username and password:
+                mongo_uri = f"mongodb://{username}:{password}@{host}:{port}/{db_name}?authSource={db_name}"
+            else:
+                mongo_uri = f"mongodb://{host}:{port}/{db_name}"
+            client = MongoClient(mongo_uri, serverSelectionTimeoutMS=3000)
+            client.server_info()
+            return True, "Success"
+        except Exception as e:
+            err_msg = str(e)
+            if host in ("localhost", "127.0.0.1") and os.path.exists("/.dockerenv"):
+                err_msg += " (Tip: Since the backend is running inside Docker, use 'host.docker.internal' instead of 'localhost' to connect to the database on your macOS/Windows host)"
+            return False, f"MongoDB connection failed: {err_msg}"
 
     driver_map = {
         "postgresql": "postgresql",
@@ -121,7 +137,12 @@ def verify_connection(db_type, host, port, username, password, db_name):
             conn.execute(text("SELECT 1"))
         return True, "Success"
     except Exception as e:
-        return False, str(e)
+        err_msg = str(e)
+        if host in ("localhost", "127.0.0.1") and os.path.exists("/.dockerenv"):
+            err_msg += " (Tip: Since the backend is running inside Docker, use 'host.docker.internal' instead of 'localhost' to connect to the database on your macOS/Windows host)"
+        return False, err_msg
+
+
 
 def discover_schema(db_type, host, port, username, password, db_name):
     """Quét cấu trúc bảng của Database nguồn hoặc các tab sheet trong Google Sheets."""
@@ -163,6 +184,23 @@ def discover_schema(db_type, host, port, username, password, db_name):
             print(f"[Google-Sheets] Discovery error: {str(e)}")
             return ["Sheet1"]
 
+    if db_type == "mongodb":
+        from pymongo import MongoClient
+        try:
+            if username and password:
+                mongo_uri = f"mongodb://{username}:{password}@{host}:{port}/{db_name}?authSource={db_name}"
+            else:
+                mongo_uri = f"mongodb://{host}:{port}/{db_name}"
+            client = MongoClient(mongo_uri)
+            db = client[db_name]
+            collections = db.list_collection_names()
+            return [c for c in collections if not c.startswith("system.")]
+        except Exception as e:
+            err_msg = str(e)
+            if host in ("localhost", "127.0.0.1") and os.path.exists("/.dockerenv"):
+                err_msg += " (Tip: Since the backend is running inside Docker, use 'host.docker.internal' instead of 'localhost' to connect to the database on your macOS/Windows host)"
+            raise Exception(f"Failed to scan MongoDB collections: {err_msg}")
+
     driver_map = {
         "postgresql": "postgresql",
         "mysql": "mysql+pymysql"
@@ -177,6 +215,8 @@ def discover_schema(db_type, host, port, username, password, db_name):
         return tables
     except Exception as e:
         raise Exception(f"Failed to scan schema: {str(e)}")
+
+
 
 def map_arrow_type_to_trino(field_type):
     """Ánh xạ kiểu dữ liệu của PyArrow sang Trino SQL types."""
@@ -383,26 +423,58 @@ def trigger_sync(db_type, host, port, username, password, db_name, tables, datas
                 resources.append(make_res(rows, clean_name))
             
             if not resources:
-                raise Exception("Không tìm thấy dữ liệu hợp lệ trong các tab sheet đã chọn.")
+                raise Exception("No valid data found in the selected sheet tabs.")
                 
             load_info = pipeline.run(
                 resources,
                 loader_file_format="parquet",
                 schema_contract={"tables": "evolve", "columns": "evolve"}
             )
+        elif db_type == 'mongodb':
+            from pymongo import MongoClient
+            if username and password:
+                mongo_uri = f'mongodb://{username}:{password}@{host}:{port}/{db_name}?authSource={db_name}'
+            else:
+                mongo_uri = f'mongodb://{host}:{port}/{db_name}'
+            
+            client = MongoClient(mongo_uri)
+            db = client[db_name]
+            
+            resources = []
+            for col_name in tables:
+                clean_name = re.sub(r'[^a-zA-Z0-9_]', '_', col_name.strip().lower()).strip('_')
+                if not clean_name:
+                    clean_name = 'collection_val'
+                
+                def make_mongo_res(collection_obj, name):
+                    @dlt.resource(name=name, write_disposition='replace')
+                    def mongo_resource():
+                        for doc in collection_obj.find():
+                            if '_id' in doc:
+                                doc['_id'] = str(doc['_id'])
+                            yield doc
+                    return mongo_resource
+                
+                resources.append(make_mongo_res(db[col_name], clean_name))
+                
+            load_info = pipeline.run(
+                resources,
+                loader_file_format='parquet',
+                schema_contract={'tables': 'evolve', 'columns': 'evolve'}
+            )
         else:
             driver_map = {
-                "postgresql": "postgresql",
-                "mysql": "mysql+pymysql"
+                'postgresql': 'postgresql',
+                'mysql': 'mysql+pymysql'
             }
             driver = driver_map.get(db_type, db_type)
-            db_url = f"{driver}://{username}:{password}@{host}:{port}/{db_name}"
+            db_url = f'{driver}://{username}:{password}@{host}:{port}/{db_name}'
             
             source = sql_database(db_url).with_resources(*tables)
             load_info = pipeline.run(
                 source,
-                loader_file_format="parquet",
-                schema_contract={"tables": "evolve", "columns": "evolve"}
+                loader_file_format='parquet',
+                schema_contract={'tables': 'evolve', 'columns': 'evolve'}
             )
         
         # Đồng bộ hóa các Parquet files từ S3 sang bảng Iceberg trong Trino
@@ -415,7 +487,10 @@ def trigger_sync(db_type, host, port, username, password, db_name, tables, datas
             "bytes_synced": stats.get("bytes_synced", 0)
         }
     except Exception as e:
+        err_msg = str(e)
+        if host in ("localhost", "127.0.0.1") and os.path.exists("/.dockerenv"):
+            err_msg += " (Tip: Since the backend is running inside Docker, use 'host.docker.internal' instead of 'localhost' to connect to the database on your macOS/Windows host)"
         return {
             "status": "failed",
-            "error": str(e)
+            "error": err_msg
         }

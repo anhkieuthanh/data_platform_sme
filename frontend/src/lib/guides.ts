@@ -9,68 +9,98 @@ export interface GuideArticle {
 
 export const guides: GuideArticle[] = [
   {
-    id: "network_firewall",
-    title: "Cấu hình Whitelist IP & Tường lửa (Firewall)",
-    category: "Kết nối mạng",
-    summary: "Cách khắc phục lỗi 'Connection Refused' hoặc 'Host is Unreachable' bằng cách mở tường lửa cho địa chỉ IP của hệ thống.",
-    errorKeywords: ["connection refused", "is the server running", "host is unreachable", "cannot connect"],
+    id: "docker_localhost_connection",
+    title: "Connecting to Host Databases from Docker",
+    category: "Docker Network",
+    summary: "How to resolve connection refused errors when databases run on the host machine but the backend runs in a Docker container.",
+    errorKeywords: ["tip:", "host.docker.internal", "dockerenv"],
     content: `
-      <h3>Lý do xảy ra lỗi</h3>
-      <p>Máy chủ cơ sở dữ liệu nguồn của bạn đang chặn các kết nối đến từ bên ngoài (bao gồm cả server DataFlow) vì lý do an toàn bảo mật.</p>
+      <h3>Reason for Error</h3>
+      <p>The DataFlow platform runs inside a Docker container (<code>dp-backend</code>). When you input Host as <code>localhost</code> or <code>127.0.0.1</code>, Docker attempts to connect to the container itself rather than your host machine, resulting in a connection refused error.</p>
       
-      <h3>Cách khắc phục</h3>
+      <h3>How to Fix</h3>
       <ol>
-        <li><strong>Lấy IP của DataFlow:</strong> Địa chỉ IP kết nối của DataFlow là <code>127.0.0.1</code> (hoặc địa chỉ IP public của máy chủ chạy DataFlow).</li>
-        <li><strong>Cấu hình PostgreSQL (pg_hba.conf):</strong>
-          <pre># Thêm dòng sau vào file pg_hba.conf của bạn:\nhost    all             all             [IP_DATAFLOW]/32          md5</pre>
+        <li><strong>Change the Host Name:</strong>
+          Change the <strong>Host</strong> input value from <code>localhost</code> to <code>host.docker.internal</code>. This tells Docker to route the connection back to your host machine (fully supported on macOS and Windows).
         </li>
-        <li><strong>Cấu hình Tường lửa AWS RDS / Cloud:</strong>
-          <p>Truy cập Security Groups, thêm rule <strong>Inbound</strong> cho phép cổng CSDL của bạn (PostgreSQL: 5432, MySQL: 3306) nhận kết nối từ IP của DataFlow.</p>
+        <li><strong>Verify Database Service is Running:</strong>
+          Ensure your database service is active and listening on the host.
+          <ul>
+            <li><strong>MongoDB:</strong> Run <code>docker ps</code> to see if a MongoDB container is running. If not, start one quickly: 
+            <pre>docker run -d --name local-mongo -p 27017:27017 mongo:latest</pre>
+            </li>
+            <li><strong>PostgreSQL / MySQL:</strong> Ensure the local service is running and active on your host.</li>
+          </ul>
+        </li>
+        <li><strong>Verify Database Bind IP Address:</strong>
+          Ensure the database is configured to listen to connections from all IP addresses (<code>bind_ip = 0.0.0.0</code> or <code>bind-address = 0.0.0.0</code>) instead of restricting to <code>127.0.0.1</code>.
         </li>
       </ol>
-      <p class="mt-4 text-slate-400"><em>Sau khi cấu hình xong, hãy thử bấm "Test Connection" lại trên DataFlow.</em></p>
+    `
+  },
+  {
+    id: "network_firewall",
+    title: "IP Whitelisting & Firewall Configuration",
+    category: "Network Connectivity",
+    summary: "How to fix 'Connection Refused' or 'Host is Unreachable' errors by whitelisting systems' IP addresses.",
+    errorKeywords: ["connection refused", "is the server running", "host is unreachable", "cannot connect"],
+    content: `
+      <h3>Reason for Error</h3>
+      <p>Your source database server is blocking incoming network traffic from external clients (including the DataFlow server) for security reasons.</p>
+      
+      <h3>How to Fix</h3>
+      <ol>
+        <li><strong>Identify DataFlow IP:</strong> The outgoing connection IP of DataFlow is <code>127.0.0.1</code> (or the public IP of the server running DataFlow).</li>
+        <li><strong>Configure PostgreSQL (pg_hba.conf):</strong>
+          <pre># Add the following line to your pg_hba.conf file:\nhost    all             all             [DATAFLOW_IP]/32          md5</pre>
+        </li>
+        <li><strong>Configure Cloud Firewall (AWS RDS / GCP Cloud SQL):</strong>
+          Access Security Groups or Firewall Rules, and add an <strong>Inbound</strong> rule permitting traffic to your database port (PostgreSQL: 5432, MySQL: 3306) from the DataFlow IP.
+        </li>
+      </ol>
+      <p class="mt-4 text-slate-400"><em>Once configured, try clicking "Test Connection" again in DataFlow.</em></p>
     `
   },
   {
     id: "credentials_guide",
-    title: "Khởi tạo và Cập nhật Thông tin Đăng nhập",
-    category: "Xác thực",
-    summary: "Hướng dẫn sửa lỗi sai tên đăng nhập, sai mật khẩu, hoặc tài khoản đăng nhập CSDL bị vô hiệu hóa.",
+    title: "Database Credentials & Authentication",
+    category: "Authentication",
+    summary: "Steps to resolve incorrect username, password, or account lockout issues.",
     errorKeywords: ["password authentication failed", "access denied for user", "1045"],
     content: `
-      <h3>Lý do xảy ra lỗi</h3>
-      <p>Mật khẩu hoặc Username bạn nhập không trùng khớp với thông tin trong máy chủ cơ sở dữ liệu nguồn.</p>
+      <h3>Reason for Error</h3>
+      <p>The username or password provided does not match the records on the source database server.</p>
       
-      <h3>Cách khắc phục</h3>
+      <h3>How to Fix</h3>
       <ol>
-        <li>Kiểm tra lại xem mật khẩu có chứa các ký tự đặc biệt bị mã hóa sai hay không.</li>
-        <li><strong>Khởi tạo lại mật khẩu CSDL (MySQL):</strong>
+        <li>Verify that the password does not contain special characters that might be incorrectly encoded.</li>
+        <li><strong>Reset Database Credentials (MySQL):</strong>
           <pre>ALTER USER 'your_user'@'%' IDENTIFIED BY 'new_secure_password';\nFLUSH PRIVILEGES;</pre>
         </li>
-        <li><strong>Khởi tạo lại mật khẩu CSDL (PostgreSQL):</strong>
+        <li><strong>Reset Database Credentials (PostgreSQL):</strong>
           <pre>ALTER USER your_user WITH PASSWORD 'new_secure_password';</pre>
         </li>
       </ol>
-      <p class="mt-4">Hãy chắc chắn rằng tài khoản này vẫn hoạt động bình thường bằng cách thử kết nối bằng các công cụ Client như DBeaver hoặc pgAdmin trước khi điền vào DataFlow.</p>
+      <p class="mt-4">Ensure this user account is active by connecting using client tools such as DBeaver or pgAdmin before entering credentials in DataFlow.</p>
     `
   },
   {
     id: "user_permissions",
-    title: "Cấp quyền SELECT truy cập dữ liệu bảng",
-    category: "Phân quyền",
-    summary: "Cách sửa lỗi 'Permission Denied' khi tài khoản CSDL của bạn không đủ quyền đọc dữ liệu từ các bảng mong muốn.",
+    title: "Grant SELECT Privileges on Tables",
+    category: "Permissions",
+    summary: "How to fix 'Permission Denied' errors by granting read (SELECT) privileges to the database user.",
     errorKeywords: ["permission denied", "select command denied"],
     content: `
-      <h3>Lý do xảy ra lỗi</h3>
-      <p>Tài khoản bạn dùng để cấu hình kết nối chỉ có quyền login chứ chưa được admin cấp quyền đọc (SELECT) dữ liệu.</p>
+      <h3>Reason for Error</h3>
+      <p>The database user account successfully authenticated but does not possess the permissions required to read (SELECT) data from target tables.</p>
       
-      <h3>Cách khắc phục</h3>
+      <h3>How to Fix</h3>
       <ol>
-        <li><strong>Cấp quyền đối với PostgreSQL:</strong>
-          <p>Chạy các lệnh SQL sau bằng tài khoản Superuser (postgres):</p>
-          <pre>-- Cấp quyền kết nối tới database\nGRANT CONNECT ON DATABASE db_name TO user_name;\n\n-- Cấp quyền sử dụng schema\nGRANT USAGE ON SCHEMA public TO user_name;\n\n-- Cấp quyền đọc tất cả các bảng hiện có\nGRANT SELECT ON ALL TABLES IN SCHEMA public TO user_name;</pre>
+        <li><strong>Grant Permissions (PostgreSQL):</strong>
+          <p>Run these SQL statements using a Superuser (postgres) account:</p>
+          <pre>-- Grant connection privilege\nGRANT CONNECT ON DATABASE db_name TO user_name;\n\n-- Grant schema usage\nGRANT USAGE ON SCHEMA public TO user_name;\n\n-- Grant SELECT on all existing tables\nGRANT SELECT ON ALL TABLES IN SCHEMA public TO user_name;</pre>
         </li>
-        <li><strong>Cấp quyền đối với MySQL:</strong>
+        <li><strong>Grant Permissions (MySQL):</strong>
           <pre>GRANT SELECT ON db_name.* TO 'user_name'@'%';\nFLUSH PRIVILEGES;</pre>
         </li>
       </ol>
@@ -78,61 +108,61 @@ export const guides: GuideArticle[] = [
   },
   {
     id: "database_not_found",
-    title: "Tên Cơ sở dữ liệu (Database Name) không tồn tại",
-    category: "Cấu hình",
-    summary: "Xử lý lỗi 'Unknown Database' hoặc 'Database does not exist' khi gõ sai tên database trong wizard.",
+    title: "Database Name Not Found",
+    category: "Configuration",
+    summary: "Resolving 'Unknown Database' or 'Database does not exist' errors.",
     errorKeywords: ["unknown database", "does not exist"],
     content: `
-      <h3>Lý do xảy ra lỗi</h3>
-      <p>Hệ thống kết nối được tới server của bạn nhưng không tìm thấy database nào có tên khớp với tên bạn đã cung cấp.</p>
+      <h3>Reason for Error</h3>
+      <p>The connection to the database server succeeded, but the database server cannot locate a database with the specified name.</p>
       
-      <h3>Cách khắc phục</h3>
+      <h3>How to Fix</h3>
       <ol>
-        <li>Kiểm tra lại xem bạn có viết sai chính tả hoặc thừa khoảng trắng trong tên database hay không (tên DB có phân biệt chữ hoa/chữ thường ở một số HĐH).</li>
-        <li>Liệt kê danh sách database đang có trên server bằng câu lệnh:
-          <pre>-- PostgreSQL / MySQL\nSHOW DATABASES; -- Hoặc \\l trong PostgreSQL client</pre>
+        <li>Check for typos or case-sensitivity mismatches (some operating systems differentiate uppercase and lowercase DB names).</li>
+        <li>List all databases available on the server using:
+          <pre>-- PostgreSQL / MySQL\nSHOW DATABASES; -- Or \\l in PostgreSQL client console</pre>
         </li>
       </ol>
     `
   },
   {
     id: "google_sheets_public",
-    title: "Chia sẻ Google Sheets công khai",
+    title: "Public Google Sheets Sharing",
     category: "SaaS Connectors",
-    summary: "Cách cấu hình quyền chia sẻ liên kết trên Google Sheets để DataFlow đọc được dữ liệu bảng tính.",
+    summary: "How to configure link sharing permissions on Google Sheets so the system can retrieve the spreadsheet data.",
     errorKeywords: ["docs.google.com/spreadsheets", "google_sheets"],
     content: `
-      <h3>Yêu cầu kết nối</h3>
-      <p>DataFlow hiện tại hỗ trợ đồng bộ dữ liệu từ Google Sheets công khai (Public Link) hoặc được chia sẻ ở chế độ "Người xem" (Viewer).</p>
+      <h3>Connection Requirements</h3>
+      <p>DataFlow retrieves data from public Google Sheets or sheets shared in "Viewer" mode.</p>
       
-      <h3>Các bước thực hiện</h3>
+      <h3>How to Configure</h3>
       <ol>
-        <li>Mở file Google Sheets bạn cần đồng bộ.</li>
-        <li>Bấm vào nút <strong>Chia sẻ (Share)</strong> ở góc trên bên phải.</li>
-        <li>Tại mục <em>Quyền truy cập chung (General access)</em>, chuyển từ <strong>Hạn chế (Restricted)</strong> sang <strong>Bất kỳ ai có liên kết này (Anyone with the link)</strong>.</li>
-        <li>Thiết lập vai trò bên cạnh là <strong>Người xem (Viewer)</strong>.</li>
-        <li>Bấm <strong>Sao chép đường liên kết (Copy link)</strong> và dán vào DataFlow.</li>
+        <li>Open the Google Sheets file you want to sync.</li>
+        <li>Click the <strong>Share</strong> button in the top-right corner.</li>
+        <li>Under <em>General access</em>, change from <strong>Restricted</strong> to <strong>Anyone with the link</strong>.</li>
+        <li>Set the role on the right to <strong>Viewer</strong>.</li>
+        <li>Click <strong>Copy link</strong> and paste it into DataFlow.</li>
       </ol>
-      <p class="mt-4 text-amber-400">⚠️ Lưu ý: Tên các tab sheet bên trong bảng tính không nên chứa các ký tự đặc biệt để đảm bảo dlt sinh schema chính xác.</p>
+      <p class="mt-4 text-amber-400">⚠️ Note: Avoid special characters in sheet tab names to ensure the pipeline generates valid schemas.</p>
     `
   },
   {
     id: "s3_seaweedfs_error",
-    title: "Lỗi lưu trữ dữ liệu hệ thống (SeaweedFS S3)",
-    category: "Hạ tầng",
-    summary: "Lỗi kết nối tới cụm lưu trữ S3, không thể tải các file dữ liệu trung gian Parquet.",
+    title: "System Storage Errors (SeaweedFS S3)",
+    category: "Infrastructure",
+    summary: "S3 storage cluster connection issues, failing to upload intermediate Parquet files.",
     errorKeywords: ["s3", "seaweedfs", "endpointconnectionerror", "boto3", "s3fs"],
     content: `
-      <h3>Lý do xảy ra lỗi</h3>
-      <p>Backend DataFlow gặp sự cố kết nối tới gateway SeaweedFS S3 tại cổng 8333 hoặc phân vùng lưu trữ bị đầy dung lượng.</p>
+      <h3>Reason for Error</h3>
+      <p>The DataFlow backend failed to connect to the SeaweedFS S3 gateway at port 8333, or the storage partition is out of space.</p>
       
-      <h3>Cách khắc phục</h3>
+      <h3>How to Fix</h3>
       <ol>
-        <li>Kiểm tra xem container <code>dp-seaweedfs</code> có đang hoạt động tốt hay không bằng lệnh:
+        <li>Verify that the <code>dp-seaweedfs</code> container is running and healthy:
           <pre>docker compose ps seaweedfs</pre>
         </li>
-        <li>Truy cập giao diện quản trị SeaweedFS Filer tại <code>http://localhost:8888</code> để xem dung lượng phân vùng đĩa cứng.</li>
-        <li>Nếu lỗi vẫn tiếp tục xảy ra, vui lòng liên hệ Quản trị viên hệ thống để kiểm tra logs dịch vụ.</li>
+        <li>Visit the SeaweedFS Filer console at <code>http://localhost:8888</code> to inspect partition disk usage.</li>
+        <li>If the issue persists, contact the system administrator to check service logs.</li>
       </ol>
     `
   }

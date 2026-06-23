@@ -82,7 +82,7 @@
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-violet-400">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 18.09a5.967 5.967 0 01-.707-3.538 5.977 5.977 0 011.511-4.061A9.764 9.764 0 0012 3.75c4.97 0 9 3.694 9 8.25z" />
           </svg>
-          <h3 class="text-base font-bold text-white">Gửi phản hồi cho Product Team</h3>
+          <h3 class="text-base font-bold text-slate-100">Gửi phản hồi cho Product Team</h3>
         </div>
         <button
           on:click={handleClose}
@@ -133,7 +133,7 @@
           bind:value={email}
           placeholder="email@doanhnghiep.com"
           disabled={submitting}
-          class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500 disabled:opacity-50"
+          class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-violet-500 disabled:opacity-50"
         />
       </div>
 
@@ -146,7 +146,7 @@
           rows="4"
           placeholder="Hãy mô tả khó khăn bạn gặp phải hoặc gợi ý cải tiến..."
           disabled={submitting}
-          class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500 disabled:opacity-50 resize-none"
+          class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-violet-500 disabled:opacity-50 resize-none"
         ></textarea>
       </div>
 
@@ -156,7 +156,7 @@
           type="button"
           on:click={handleClose}
           disabled={submitting}
-          class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/40 transition-colors disabled:opacity-50"
+          class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 transition-colors disabled:opacity-50"
         >
           Hủy bỏ
         </button>

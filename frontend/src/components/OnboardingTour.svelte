@@ -297,7 +297,7 @@
 
       <!-- Title & Description -->
       <div class="space-y-1.5 mb-5">
-        <h4 class="text-sm font-bold text-white leading-snug">
+        <h4 class="text-sm font-bold text-slate-100 leading-snug">
           {steps[currentStep]?.title}
         </h4>
         <p class="text-xs text-slate-400 leading-relaxed">
@@ -321,7 +321,7 @@
           {#if currentStep > 0}
             <button
               on:click={handleBack}
-              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/40 transition-colors"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 transition-colors"
             >
               Quay lại
             </button>

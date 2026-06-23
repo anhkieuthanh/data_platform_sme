@@ -63,7 +63,7 @@
   <!-- Title section -->
   <div class="flex items-center justify-between">
     <div>
-      <h2 class="text-2xl font-bold text-white">User Management</h2>
+      <h2 class="text-2xl font-bold text-slate-100">User Management</h2>
       <p class="text-sm text-slate-400">Manage member access and assign data security roles within your workspace.</p>
     </div>
     <button
@@ -100,13 +100,26 @@
               <td class="px-6 py-4 font-semibold text-slate-200">{user.name}</td>
               <td class="px-6 py-4 text-slate-400 font-mono">{user.email}</td>
               <td class="px-6 py-4">
-                <span class="px-2.5 py-1 rounded text-xs font-semibold
-                  {user.role === 'Admin' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : ''}
-                  {user.role === 'Analyst' ? 'bg-violet-500/10 text-violet-400 border border-violet-500/20' : ''}
-                  {user.role === 'Viewer' ? 'bg-slate-500/10 text-slate-400 border border-slate-700/55' : ''}
-                ">
-                  {user.role}
-                </span>
+                <select
+                  value={user.role}
+                  on:change={(e) => {
+                    const newRoleVal = e.currentTarget.value;
+                    const tid = $activeTenant.id;
+                    const idx = tenantUsers[tid].findIndex(u => u.id === user.id);
+                    if (idx !== -1) {
+                      tenantUsers[tid][idx].role = newRoleVal;
+                      tenantUsers[tid] = [...tenantUsers[tid]];
+                    }
+                  }}
+                  class="bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs font-semibold focus:outline-none focus:border-violet-500 cursor-pointer
+                    {user.role === 'Admin' ? 'text-rose-400 border-rose-500/20' : ''}
+                    {user.role === 'Analyst' ? 'text-violet-400 border-violet-500/20' : ''}
+                    {user.role === 'Viewer' ? 'text-slate-400 border-slate-700/55' : ''}"
+                >
+                  <option value="Viewer">Viewer</option>
+                  <option value="Analyst">Analyst</option>
+                  <option value="Admin">Admin</option>
+                </select>
               </td>
               <td class="px-6 py-4">
                 <span class="inline-flex items-center space-x-1.5 text-emerald-400 text-xs font-semibold">
@@ -136,7 +149,7 @@
     <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 w-full max-w-md space-y-6 shadow-2xl animate-in fade-in zoom-in duration-200">
         <div>
-          <h3 class="text-lg font-bold text-white">Invite Workspace Member</h3>
+          <h3 class="text-lg font-bold text-slate-100">Invite Workspace Member</h3>
           <p class="text-xs text-slate-400">Invite a new user to **{$activeTenant.name}** Keycloak directory group.</p>
         </div>
 
@@ -148,7 +161,7 @@
               type="text" 
               bind:value={newName} 
               placeholder="e.g. Tran Van F" 
-              class="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"
+              class="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-violet-500"
             />
           </div>
 
@@ -159,7 +172,7 @@
               type="email" 
               bind:value={newEmail} 
               placeholder="e.g. f@example.com" 
-              class="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"
+              class="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-violet-500"
             />
           </div>
 
@@ -168,7 +181,7 @@
             <select 
               id="uRole"
               bind:value={newRole}
-              class="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"
+              class="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-violet-500"
             >
               <option value="Viewer">Viewer</option>
               <option value="Analyst">Analyst</option>

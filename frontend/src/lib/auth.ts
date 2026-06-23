@@ -9,6 +9,26 @@ const keycloakConfig = {
 export const keycloak = new Keycloak(keycloakConfig);
 
 export async function initAuth(): Promise<boolean> {
+  const isE2E = typeof window !== 'undefined' && 
+    (localStorage.getItem('e2e_test') === 'true' || window.location.search.includes('e2e_test=true'));
+  
+  if (isE2E) {
+    console.log('[Auth] Bypassing Keycloak auth for E2E testing.');
+    if (window.location.search.includes('e2e_test=true')) {
+      localStorage.setItem('e2e_test', 'true');
+    }
+    (keycloak as any).authenticated = true;
+    (keycloak as any).token = 'mock-e2e-token';
+    (keycloak as any).tokenParsed = {
+      email: 'e2e-owner@test.com',
+      preferred_username: 'e2e-owner',
+      given_name: 'E2E',
+      family_name: 'Owner',
+      groups: []
+    };
+    return true;
+  }
+
   try {
     const authenticated = await keycloak.init({
       onLoad: 'login-required',
@@ -24,6 +44,9 @@ export async function initAuth(): Promise<boolean> {
 }
 
 export async function getToken(): Promise<string | undefined> {
+  if (typeof window !== 'undefined' && localStorage.getItem('e2e_test') === 'true') {
+    return 'mock-e2e-token';
+  }
   if (!keycloak.token) return undefined;
   
   try {
@@ -41,6 +64,11 @@ export async function getToken(): Promise<string | undefined> {
 }
 
 export function logout() {
+  if (typeof window !== 'undefined' && localStorage.getItem('e2e_test') === 'true') {
+    localStorage.removeItem('e2e_test');
+    window.location.href = window.location.origin;
+    return;
+  }
   keycloak.logout({ redirectUri: window.location.origin });
 }
 

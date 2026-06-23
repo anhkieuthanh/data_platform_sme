@@ -14,7 +14,7 @@ class DbtService:
     def ensure_trino_schema(tenant_id: str):
         """Ensure that the target analytics schema exists in Trino before running dbt."""
         schema_name = f"tenant_{tenant_id}_analytics"
-        print(f"[dbt-Service] Ensuring Trino schema 'iceberg_native.{schema_name}' exists...")
+        print(f"[dbt-Service] Ensuring Trino schema 'catalog_iceberg.{schema_name}' exists...")
         conn = None
         cursor = None
         try:
@@ -22,12 +22,12 @@ class DbtService:
                 host=TRINO_HOST,
                 port=TRINO_PORT,
                 user="admin",
-                catalog="iceberg_native"
+                catalog="catalog_iceberg"
             )
             cursor = conn.cursor()
-            cursor.execute(f"CREATE SCHEMA IF NOT EXISTS iceberg_native.{schema_name}")
+            cursor.execute(f"CREATE SCHEMA IF NOT EXISTS catalog_iceberg.{schema_name}")
             cursor.fetchall()
-            print(f"[dbt-Service] Schema 'iceberg_native.{schema_name}' is ready.")
+            print(f"[dbt-Service] Schema 'catalog_iceberg.{schema_name}' is ready.")
         except Exception as e:
             print(f"[dbt-Service] Error ensuring schema: {str(e)}")
             raise e
@@ -75,7 +75,7 @@ clean-targets:
   - "target"
 models:
   data_platform_dbt:
-    +materialized: table
+    +materialized: ephemeral
 """
         with open(os.path.join(run_dir, "dbt_project.yml"), "w") as f:
             f.write(project_yml)
@@ -91,7 +91,7 @@ models:
       password: ""
       host: {TRINO_HOST}
       port: {TRINO_PORT}
-      catalog: iceberg_native
+      catalog: catalog_iceberg
       schema: {schema_name}
       threads: 4
       http_scheme: http

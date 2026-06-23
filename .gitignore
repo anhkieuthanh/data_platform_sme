@@ -60,3 +60,16 @@ backend/dbt_runs/
 .planning/ui-reviews/*.jpg
 .planning/ui-reviews/*.jpeg
 .planning/ui-reviews/*.gif
+
+# Playwright E2E tests and execution results
+frontend/test-results/
+frontend/playwright-report/
+frontend/tests/
+
+# Temporary test scripts
+backend/test_connection_db_check.py
+
+# IDE / Agent folders
+.agents/
+.codegraph/
+.gemini/

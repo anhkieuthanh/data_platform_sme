@@ -19,3 +19,4 @@ trino
 slowapi
 redis>=5.0.0
 dbt-trino>=1.7.0
+pymongo>=4.6.0
