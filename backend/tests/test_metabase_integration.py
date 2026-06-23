@@ -91,8 +91,6 @@ def test_embed_url_fallback_on_error(mock_get_url, clean_db):
         "/api/analytics/embed-url",
         headers={"X-Tenant-ID": "tenant_test_fallback"}
     )
-    assert response.status_code == 200
+    assert response.status_code == 503
     res_data = response.json()
-    # Phải trả về trạng thái fallback cùng URL nhúng giả lập
-    assert res_data["status"] == "fallback"
-    assert "mock-metabase/dashboard" in res_data["embed_url"]
+    assert "Metabase service is not fully initialized or connection failed" in res_data["detail"]

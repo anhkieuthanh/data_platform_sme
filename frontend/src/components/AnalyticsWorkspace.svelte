@@ -44,7 +44,8 @@
           embedUrl = data.embed_url;
         }
       } else {
-        connectionError = 'Could not fetch signed token from control plane API. Make sure backend and Metabase containers are fully healthy and running.';
+        const errData = await res.json().catch(() => ({}));
+        connectionError = errData.detail || 'Could not fetch signed token from control plane API. Make sure backend and Metabase containers are fully healthy and running.';
         embedUrl = '';
       }
     } catch (e) {

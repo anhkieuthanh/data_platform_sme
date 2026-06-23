@@ -37,24 +37,11 @@ def get_embed_url(db: Session = Depends(get_db), tenant_id: str = Depends(get_cu
             "embed_url": embed_url
         }
     except Exception as e:
-        # Fallback về mock url nếu Metabase service bị lỗi để đảm bảo UI hoạt động
-        print(f"[Analytics] Metabase integration failed, falling back to mock: {str(e)}")
-        
-        payload = {
-            "resource": {"dashboard": 1},
-            "params": {},
-            "tenant_id": tenant_id,
-            "exp": int(time.time()) + 3600
-        }
-        try:
-            token = jwt.encode(payload, METABASE_EMBED_SECRET, algorithm="HS256")
-            embed_url = f"http://localhost:8000/api/analytics/mock-metabase/dashboard/{token}"
-            return {
-                "status": "fallback",
-                "embed_url": embed_url
-            }
-        except Exception as jwt_err:
-            raise HTTPException(status_code=500, detail=f"Failed to generate Metabase token: {str(jwt_err)}")
+        print(f"[Analytics] Metabase integration failed: {str(e)}")
+        raise HTTPException(
+            status_code=503,
+            detail=f"Metabase service is not fully initialized or connection failed: {str(e)}"
+        )
 
 @router.get("/mock-metabase/dashboard/{token}", response_class=HTMLResponse)
 def get_mock_metabase_dashboard(token: str):
