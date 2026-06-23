@@ -1,0 +1,185 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: dp-postgres
+    ports:
+      - "5435:5432"
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_DB=${POSTGRES_DB:-postgres}
+    volumes:
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: dp-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    container_name: dp-seaweedfs
+    ports:
+      - "9333:9333" # master
+      - "8888:8888" # filer
+      - "8333:8333" # S3 API
+    command: server -dir=/data -s3 -filer -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    volumes:
+      - seaweedfs_data:/data
+      - ./docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8333 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+
+  gravitino:
+    image: apache/gravitino:1.2.0
+    container_name: dp-gravitino
+    ports:
+      - "8090:8090"
+      - "9001:9001"
+    environment:
+      - AWS_REGION=us-east-1
+      - AWS_DEFAULT_REGION=us-east-1
+      - AWS_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID:-aws_access_key}
+      - AWS_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY:-aws_secret_key}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8090/api/version || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      - postgres
+
+  trino:
+    image: apache/gravitino-playground:trino-478-gravitino-1.2.0
+    container_name: dp-trino
+    ports:
+      - "8060:8080"
+    environment:
+      - GRAVITINO_HOST_IP=gravitino
+      - GRAVITINO_HOST_PORT=8090
+      - GRAVITINO_METALAKE_NAME=${GRAVITINO_METALAKE:-demo_metalake}
+      - AWS_REGION=us-east-1
+      - AWS_DEFAULT_REGION=us-east-1
+      - AWS_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID:-aws_access_key}
+      - AWS_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY:-aws_secret_key}
+    depends_on:
+      gravitino:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4096M
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.5
+    container_name: dp-keycloak
+    ports:
+      - "8080:8080"
+    environment:
+      - KEYCLOAK_ADMIN=${KEYCLOAK_ADMIN_USER:-admin}
+      - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASS:-admin}
+      - KC_DB=postgres
+      - KC_DB_URL=jdbc:postgresql://postgres:5432/keycloak_db
+      - KC_DB_USERNAME=${POSTGRES_USER:-postgres}
+      - KC_DB_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+    command: start-dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  dagster-webserver:
+    build:
+      context: ./docker/dagster
+    container_name: dp-dagster-webserver
+    ports:
+      - "3000:3000"
+    environment:
+      - DAGSTER_HOME=/opt/dagster/dagster_home
+    volumes:
+      - ./dagster:/opt/dagster/app
+    command: ["dagster-webserver", "-h", "0.0.0.0", "-p", "3000", "-w", "/opt/dagster/dagster_home/workspace.yaml"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  dagster-daemon:
+    build:
+      context: ./docker/dagster
+    container_name: dp-dagster-daemon
+    command: ["dagster-daemon", "run", "-w", "/opt/dagster/dagster_home/workspace.yaml"]
+    environment:
+      - DAGSTER_HOME=/opt/dagster/dagster_home
+    volumes:
+      - ./dagster:/opt/dagster/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 2048M
+
+  backend:
+    build:
+      context: ./backend
+    container_name: dp-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/portal_db}
+      - KEYCLOAK_URL=${KEYCLOAK_URL:-http://keycloak:8080}
+      - DAGSTER_URL=http://dagster-webserver:3000
+      - GRAVITINO_URL=${GRAVITINO_URL:-http://gravitino:8090}
+      - METABASE_URL=${METABASE_URL:-http://localhost:3001}
+      - METABASE_EMBED_SECRET=${METABASE_EMBED_SECRET:-secret_metabase_token_embedding_key_12345}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+    volumes:
+      - ./backend:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  metabase:
+    image: metabase/metabase:v0.49.0
+    container_name: dp-metabase
+    ports:
+      - "3001:3000"
+    environment:
+      - MB_DB_TYPE=postgres
+      - MB_DB_DBNAME=metabase_db
+      - MB_DB_PORT=5432
+      - MB_DB_USER=${POSTGRES_USER:-postgres}
+      - MB_DB_PASS=${POSTGRES_PASSWORD:-postgres}
+      - MB_DB_HOST=${POSTGRES_HOST:-postgres}
+      - MB_EMBEDDING_SECRET_KEY=${METABASE_EMBED_SECRET:-secret_metabase_token_embedding_key_12345}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  seaweedfs_data:

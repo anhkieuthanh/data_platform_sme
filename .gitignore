@@ -1,0 +1,62 @@
+# Environment files
+.env
+.env*.local
+
+# Python/Virtual environment files
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+ENV/
+*.db
+*.sqlite
+
+# Dependency directories
+node_modules/
+jspm_packages/
+web_modules/
+
+# Production builds
+dist/
+dist-ssr/
+build/
+out/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS/System files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDEs and editors
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.vscode/*
+!.vscode/extensions.json
+
+# Temporary dbt compiler executions
+backend/dbt_runs/
+
+# Temporary planning screenshots
+.planning/ui-reviews/*.png
+.planning/ui-reviews/*.webp
+.planning/ui-reviews/*.jpg
+.planning/ui-reviews/*.jpeg
+.planning/ui-reviews/*.gif

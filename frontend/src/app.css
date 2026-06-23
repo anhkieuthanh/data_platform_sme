@@ -1,0 +1,216 @@
+@import "tailwindcss";
+
+/* --- Light theme overrides --- */
+.theme-light {
+  background-color: #f8fafc !important;
+  color: #1e293b !important;
+}
+
+/* Background overrides */
+.theme-light .bg-\[\#090a0f\] {
+  background-color: #f8fafc !important;
+}
+.theme-light .bg-gradient-to-b.from-\[\#0f111a\].to-\[\#07080c\] {
+  background-image: linear-gradient(to bottom, #f8fafc, #f1f5f9) !important;
+}
+
+/* Aside / Sidebar overrides */
+.theme-light aside {
+  background-color: #ffffff !important;
+  border-right: 1px solid #e2e8f0 !important;
+}
+.theme-light aside .bg-\[\#090a0d\] {
+  background-color: #f8fafc !important;
+  border-top: 1px solid #e2e8f0 !important;
+}
+.theme-light aside .text-white {
+  color: #0f172a !important;
+}
+.theme-light aside .text-slate-300 {
+  color: #334155 !important;
+}
+.theme-light aside .text-slate-400 {
+  color: #475569 !important;
+}
+.theme-light aside .text-slate-505,
+.theme-light aside .text-slate-500 {
+  color: #64748b !important;
+}
+.theme-light aside button:not(:disabled):hover {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+.theme-light aside button.bg-gradient-to-r.from-violet-600\/20.to-indigo-600\/10 {
+  background-image: linear-gradient(to right, rgba(124, 58, 237, 0.1), rgba(79, 70, 229, 0.05)) !important;
+  color: #6d28d9 !important;
+}
+
+/* Header overrides */
+.theme-light header {
+  background-color: rgba(255, 255, 255, 0.85) !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  backdrop-filter: blur(12px) !important;
+}
+.theme-light header select,
+.theme-light header button {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #334155 !important;
+}
+.theme-light header select:hover,
+.theme-light header button:hover {
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+.theme-light header .text-slate-400 {
+  color: #475569 !important;
+}
+
+/* Modals overlays & backgrounds */
+.theme-light .bg-slate-950\/80,
+.theme-light .bg-\[\#04050a\]\/70 {
+  background-color: rgba(15, 23, 42, 0.60) !important;
+}
+.theme-light .bg-slate-900 {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* General component panel backgrounds & glassmorphism card styling */
+.theme-light .bg-slate-900\/60,
+.theme-light .bg-slate-900\/40,
+.theme-light .bg-\[\#0f111a\]\/80,
+.theme-light .bg-\[\#11131c\]\/50,
+.theme-light .bg-\[\#10121a\]\/80,
+.theme-light .bg-\[\#10121a\] {
+  background-color: rgba(255, 255, 255, 0.8) !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05) !important;
+}
+
+.theme-light .border-slate-800,
+.theme-light .border-slate-800\/80,
+.theme-light .border-slate-800\/60,
+.theme-light .border-slate-800\/50,
+.theme-light .border-slate-850\/60,
+.theme-light .border-slate-850,
+.theme-light .border-slate-900,
+.theme-light .border-transparent {
+  border-color: #cbd5e1 !important;
+}
+
+/* Select specific element override (e.g., tags, option elements) */
+.theme-light .bg-slate-950\/40,
+.theme-light .bg-slate-950\/60,
+.theme-light .bg-slate-950\/80,
+.theme-light .bg-slate-950,
+.theme-light .bg-slate-900\/50 {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Inner elements / text colors */
+.theme-light .text-white {
+  color: #0f172a !important;
+}
+.theme-light .text-slate-100 {
+  color: #1e293b !important;
+}
+.theme-light .text-slate-200 {
+  color: #334155 !important;
+}
+.theme-light .text-slate-300 {
+  color: #475569 !important;
+}
+.theme-light .text-slate-400 {
+  color: #475569 !important;
+}
+.theme-light .text-slate-500 {
+  color: #64748b !important;
+}
+.theme-light .text-slate-600 {
+  color: #475569 !important;
+}
+
+/* Nested elements overrides inside panels */
+.theme-light .bg-\[\#161924\]\/60 {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Text Inputs / Textareas / Forms */
+.theme-light input[type="text"],
+.theme-light input[type="number"],
+.theme-light input[type="password"],
+.theme-light select,
+.theme-light textarea {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+.theme-light input::placeholder,
+.theme-light textarea::placeholder {
+  color: #94a3b8 !important;
+}
+.theme-light input:focus,
+.theme-light select:focus,
+.theme-light textarea:focus {
+  border-color: #6366f1 !important;
+}
+
+/* Keep terminal console logs dark theme */
+.theme-light pre,
+.theme-light pre *,
+.theme-light .bg-slate-950.font-mono,
+.theme-light .bg-slate-950.font-mono * {
+  background-color: #0d0e15 !important;
+  color: #e2e8f0 !important;
+  border-color: #1e293b !important;
+}
+.theme-light pre .text-rose-400,
+.theme-light pre .text-rose-500 {
+  color: #f43f5e !important;
+}
+.theme-light pre .text-amber-400,
+.theme-light pre .text-amber-500 {
+  color: #f59e0b !important;
+}
+.theme-light pre .text-slate-500 {
+  color: #64748b !important;
+}
+.theme-light pre .text-slate-400 {
+  color: #94a3b8 !important;
+}
+.theme-light pre .text-sky-500 {
+  color: #0ea5e9 !important;
+}
+.theme-light pre .text-slate-200 {
+  color: #e2e8f0 !important;
+}
+
+/* Keep markdown inline code blocks nicely styled in light mode */
+.theme-light :not(pre) > code {
+  background-color: #f1f5f9 !important;
+  color: #4f46e5 !important;
+}
+
+/* Onboarding tour box */
+.theme-light .bg-slate-900\/90 {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  border-color: #cbd5e1 !important;
+}
+.theme-light .bg-slate-900\/90 .bg-slate-900 {
+  background-color: #ffffff !important;
+}
+
+/* Toast overrides */
+.theme-light .bg-slate-900\/90.backdrop-blur-md {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Dropdown list option backgrounds */
+.theme-light option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}

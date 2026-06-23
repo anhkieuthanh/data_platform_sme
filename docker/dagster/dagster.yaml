@@ -1,0 +1,8 @@
+storage:
+  postgres:
+    postgres_db:
+      username: postgres
+      password: postgres
+      hostname: postgres
+      port: 5432
+      db_name: dagster_db

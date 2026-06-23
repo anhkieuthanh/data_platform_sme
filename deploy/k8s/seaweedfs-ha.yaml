@@ -1,0 +1,203 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: seaweedfs-config
+  namespace: dataflow
+data:
+  filer.toml: |
+    [filer.options]
+    [postgres]
+    enabled = true
+    hostname = "postgres"
+    port = 5432
+    username = "postgres"
+    password = "postgres"
+    database = "data_platform"
+    sslmode = "disable"
+    connection_max_idle = 10
+    connection_max_open = 100
+  replication.toml: |
+    [replication]
+    default = "001"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: seaweedfs-master
+  namespace: dataflow
+spec:
+  ports:
+  - port: 9333
+    name: http
+  - port: 19333
+    name: grpc
+  clusterIP: None
+  selector:
+    app: seaweedfs-master
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: seaweedfs-filer
+  namespace: dataflow
+spec:
+  ports:
+  - port: 8888
+    name: http
+  - port: 18888
+    name: grpc
+  - port: 8333
+    name: s3
+  selector:
+    app: seaweedfs-filer
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: seaweedfs-master
+  namespace: dataflow
+spec:
+  serviceName: seaweedfs-master
+  replicas: 3
+  selector:
+    matchLabels:
+      app: seaweedfs-master
+  template:
+    metadata:
+      labels:
+        app: seaweedfs-master
+    spec:
+      containers:
+      - name: master
+        image: chrislausf/seaweedfs:latest
+        command:
+        - weed
+        - master
+        - -ip.bind=0.0.0.0
+        - -volumeSizeLimitMB=1024
+        - -defaultReplication=001
+        - -peers=seaweedfs-master-0.seaweedfs-master.dataflow.svc.cluster.local:9333,seaweedfs-master-1.seaweedfs-master.dataflow.svc.cluster.local:9333,seaweedfs-master-2.seaweedfs-master.dataflow.svc.cluster.local:9333
+        ports:
+        - containerPort: 9333
+          name: http
+        - containerPort: 19333
+          name: grpc
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        volumeMounts:
+        - name: master-data
+          mountPath: /data
+  volumeClaimTemplates:
+  - metadata:
+      name: master-data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 2Gi
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: seaweedfs-volume
+  namespace: dataflow
+spec:
+  serviceName: seaweedfs-volume
+  replicas: 3
+  selector:
+    matchLabels:
+      app: seaweedfs-volume
+  template:
+    metadata:
+      labels:
+        app: seaweedfs-volume
+    spec:
+      containers:
+      - name: volume
+        image: chrislausf/seaweedfs:latest
+        command:
+        - weed
+        - volume
+        - -mserver=seaweedfs-master-0.seaweedfs-master.dataflow.svc.cluster.local:9333,seaweedfs-master-1.seaweedfs-master.dataflow.svc.cluster.local:9333,seaweedfs-master-2.seaweedfs-master.dataflow.svc.cluster.local:9333
+        - -ip.bind=0.0.0.0
+        - -port=8080
+        - -dir=/data
+        ports:
+        - containerPort: 8080
+          name: http
+        - containerPort: 18080
+          name: grpc
+        resources:
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+          requests:
+            cpu: 250m
+            memory: 256Mi
+        volumeMounts:
+        - name: volume-data
+          mountPath: /data
+  volumeClaimTemplates:
+  - metadata:
+      name: volume-data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 20Gi
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: seaweedfs-filer
+  namespace: dataflow
+spec:
+  serviceName: seaweedfs-filer
+  replicas: 3
+  selector:
+    matchLabels:
+      app: seaweedfs-filer
+  template:
+    metadata:
+      labels:
+        app: seaweedfs-filer
+    spec:
+      containers:
+      - name: filer
+        image: chrislausf/seaweedfs:latest
+        command:
+        - weed
+        - filer
+        - -master=seaweedfs-master-0.seaweedfs-master.dataflow.svc.cluster.local:9333,seaweedfs-master-1.seaweedfs-master.dataflow.svc.cluster.local:9333,seaweedfs-master-2.seaweedfs-master.dataflow.svc.cluster.local:9333
+        - -ip.bind=0.0.0.0
+        - -s3
+        ports:
+        - containerPort: 8888
+          name: http
+        - containerPort: 18888
+          name: grpc
+        - containerPort: 8333
+          name: s3
+        resources:
+          limits:
+            cpu: 1000m
+            memory: 1Gi
+          requests:
+            cpu: 250m
+            memory: 256Mi
+        volumeMounts:
+        - name: filer-config
+          mountPath: /etc/seaweedfs
+  volumeClaimTemplates:
+  - metadata:
+      name: filer-config
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 1Gi

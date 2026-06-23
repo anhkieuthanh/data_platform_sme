@@ -1,0 +1,7 @@
+=== Starting Gravitino Init Test ===
+[Gravitino] Initializing Gravitino metadata services...
+[Gravitino] Metalake 'demo_metalake' already exists.
+[Gravitino] Catalog 'catalog_iceberg' already exists.
+=== Testing Schema Creation ===
+[Gravitino] Schema 'mock_source_db' created successfully.
+=== Finished ===
