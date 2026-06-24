@@ -167,7 +167,7 @@ services:
         condition: service_healthy
 
   metabase:
-    image: metabase/metabase:v0.49.0
+    image: metabase/metabase:latest
     container_name: dp-metabase
     ports:
       - "3001:3000"
