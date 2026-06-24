@@ -6,7 +6,77 @@ Chào mừng bạn đến với **Data Platform** – một nền tảng Data La
 
 ## 🏗️ Kiến Trúc Hệ Thống (Architecture & Tech Stack)
 
-Hệ thống được thiết kế theo mô hình **Modern Data Stack (MDS)** & **Lakehouse Architecture** với các thành phần cốt lõi:
+### Sơ đồ luồng dữ liệu (Data Pipeline Architecture)
+
+```mermaid
+graph TD
+    subgraph Data Sources [Cơ sở dữ liệu Nguồn]
+        postgres_src[(PostgreSQL)]
+        mysql_src[(MySQL)]
+        gsheets[Google Sheets]
+    end
+
+    subgraph Orchestration [Điều phối & Nạp dữ liệu]
+        dagster[Dagster Pipelines]
+    end
+
+    subgraph Storage [Vùng lưu trữ Lakehouse]
+        s3[(SeaweedFS S3)]
+        parquet[Iceberg / Parquet Files]
+        gravitino[Apache Gravitino Catalog]
+    end
+
+    subgraph Query_Engine [Động cơ truy vấn]
+        trino[Trino Query Engine]
+    end
+
+    subgraph Transformation [Biến đổi dữ liệu]
+        dbt[dbt Models]
+    end
+
+    subgraph Presentation [Phân tích & Trực quan hóa]
+        metabase[Metabase Dashboard]
+        ai_copilot[AI Co-Pilot]
+    end
+
+    subgraph UI [Giao diện Người dùng]
+        svelte[Svelte Frontend]
+    end
+
+    subgraph Identity [Bảo mật & IAM]
+        keycloak[Keycloak SSO]
+    end
+
+    %% Data Flow Connections
+    postgres_src --> dagster
+    mysql_src --> dagster
+    gsheets --> dagster
+
+    dagster -->|Ghi dữ liệu Iceberg| s3
+    s3 -->|Lưu trữ file Parquet| parquet
+    parquet -.->|Siêu dữ liệu| gravitino
+    gravitino -.->|Đồng bộ catalog| trino
+    s3 -.->|Quét dữ liệu| trino
+
+    trino -->|Thực thi truy vấn SQL| dbt
+    dbt -->|Biến đổi dữ liệu & tạo bảng/view| trino
+
+    trino -->|Cung cấp dữ liệu| metabase
+    trino -->|Cung cấp dữ liệu| ai_copilot
+    
+    metabase -->|Nhúng Dashboard| svelte
+    ai_copilot -->|Trò chuyện trực quan| svelte
+    
+    keycloak -.->|Xác thực người dùng| svelte
+    keycloak -.->|Phân quyền theo tenant| svelte
+
+    style UI fill:#6366f1,stroke:#4f46e5,stroke-width:2px,color:#fff
+    style Storage fill:#0f172a,stroke:#334155,stroke-width:2px,color:#fff
+    style Query_Engine fill:#0284c7,stroke:#0369a1,stroke-width:2px,color:#fff
+    style Identity fill:#e11d48,stroke:#be123c,stroke-width:2px,color:#fff
+```
+
+### Các thành phần cốt lõi:
 
 *   **Frontend Interface:** Svelte (Vite + TypeScript + TailwindCSS) cung cấp giao diện trực quan, phản hồi nhanh và hiện đại.
 *   **API Control Plane:** FastAPI (Python) quản lý logic kết nối, xác thực và điều phối toàn bộ tài nguyên.
