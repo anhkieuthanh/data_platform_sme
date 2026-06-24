@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { activeTenant } from '../stores/tenant';
 
   // Mock directories separated by Tenant ID
-  const tenantUsers: Record<string, any[]> = {
+  let tenantUsers: Record<string, any[]> = {
     tenant_a: [
       { id: 'a1', name: 'Nguyen Van A (Corp A)', email: 'a@corpa.com', role: 'Admin', status: 'Active' },
       { id: 'a2', name: 'Tran Thi B (Corp A)', email: 'b@corpa.com', role: 'Analyst', status: 'Active' },
@@ -16,6 +17,34 @@
       { id: 'd1', name: 'System Administrator', email: 'admin@lakehouse.internal', role: 'Admin', status: 'Active' },
     ]
   };
+
+  onMount(() => {
+    const saved = localStorage.getItem('tenant_users');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        // Ensure default system administrator (id: 'd1') exists in all tenant arrays
+        const defaultAdmin = tenantUsers['default'].find(u => u.id === 'd1');
+        if (defaultAdmin) {
+          for (const tid in parsed) {
+            if (Array.isArray(parsed[tid]) && !parsed[tid].some(u => u.id === 'd1')) {
+              parsed[tid] = [defaultAdmin, ...parsed[tid]];
+            }
+          }
+        }
+        tenantUsers = parsed;
+        saveUsers();
+      } catch (e) {
+        console.error('Failed to parse tenant_users from localStorage', e);
+      }
+    } else {
+      saveUsers();
+    }
+  });
+
+  function saveUsers() {
+    localStorage.setItem('tenant_users', JSON.stringify(tenantUsers));
+  }
 
   // Derive user list reactively based on selected tenant
   let users: any[] = [];
@@ -42,9 +71,11 @@
       
       // Update tenant-specific array
       if (!tenantUsers[tid]) {
-        tenantUsers[tid] = [];
+        tenantUsers[tid] = [...(tenantUsers['default'] || [])];
       }
       tenantUsers[tid] = [...tenantUsers[tid], newUsr];
+      tenantUsers = tenantUsers; // Trigger Svelte reactivity
+      saveUsers();
       
       newName = '';
       newEmail = '';
@@ -56,6 +87,8 @@
   function deleteUser(id: string) {
     const tid = $activeTenant.id;
     tenantUsers[tid] = tenantUsers[tid].filter(u => u.id !== id);
+    tenantUsers = tenantUsers; // Trigger Svelte reactivity
+    saveUsers();
   }
 </script>
 
@@ -109,6 +142,8 @@
                     if (idx !== -1) {
                       tenantUsers[tid][idx].role = newRoleVal;
                       tenantUsers[tid] = [...tenantUsers[tid]];
+                      tenantUsers = tenantUsers; // Trigger Svelte reactivity
+                      saveUsers();
                     }
                   }}
                   class="bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs font-semibold focus:outline-none focus:border-violet-500 cursor-pointer
