@@ -83,6 +83,8 @@ services:
     depends_on:
       gravitino:
         condition: service_healthy
+    volumes:
+      - ./docker/trino/config.properties:/etc/trino/config.properties:ro
     deploy:
       resources:
         limits:
