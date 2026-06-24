@@ -291,14 +291,26 @@ class MetabaseService:
             card_detail_res.raise_for_status()
             card_detail = card_detail_res.json()
             
-            # Cấu hình card mới trỏ tới Trino
+            # Cấu hình card mới trỏ tới Trino, hỗ trợ cả định dạng MBQL cũ và mới (MBQL v2) của Metabase
+            dataset_query = card_detail.get("dataset_query", {})
+            query_str = ""
+            if "native" in dataset_query:
+                query_str = dataset_query["native"].get("query", "")
+            elif "stages" in dataset_query and len(dataset_query["stages"]) > 0:
+                first_stage = dataset_query["stages"][0]
+                native_data = first_stage.get("native", "")
+                if isinstance(native_data, dict):
+                    query_str = native_data.get("query", "")
+                else:
+                    query_str = native_data
+
             new_card_payload = {
                 "name": f"[{tenant_id.upper()}] {card_detail['name']}",
                 "dataset_query": {
                     "database": trino_db_id,
                     "type": "native",
                     "native": {
-                        "query": card_detail["dataset_query"]["native"]["query"]
+                        "query": query_str
                     }
                 },
                 "display": card_detail["display"],
