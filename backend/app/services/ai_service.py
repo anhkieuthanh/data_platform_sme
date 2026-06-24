@@ -9,6 +9,7 @@ TRINO_PORT = int(os.getenv("TRINO_PORT", "8080"))
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 GEMINI_API_URL = os.getenv("GEMINI_API_URL", "https://generativelanguage.googleapis.com/v1beta/models").rstrip("/")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
+GRAVITINO_CATALOG = os.getenv("GRAVITINO_CATALOG", "catalog_iceberg")
 
 class AiService:
     @staticmethod
@@ -20,8 +21,7 @@ class AiService:
         conn = None
         cursor = None
         schemas_info = {}
-        # Thử với catalog 'iceberg_native' trước, fallback về 'catalog_iceberg' nếu cần
-        catalogs = ["iceberg_native", "catalog_iceberg"]
+        catalogs = [GRAVITINO_CATALOG]
         
         for catalog in catalogs:
             try:
@@ -87,10 +87,10 @@ class AiService:
                 schema_str = json.dumps(schemas_info, indent=2, ensure_ascii=False)
                 system_instruction = (
                     "Bạn là trợ lý phân tích dữ liệu AI tích hợp trong hệ thống Lakehouse của doanh nghiệp SME.\n"
-                    f"Thông tin cấu trúc bảng hiện tại của Tenant ID '{tenant_id}' (trong catalog 'iceberg_native') như sau:\n"
+                    f"Thông tin cấu trúc bảng hiện tại của Tenant ID '{tenant_id}' (trong catalog '{GRAVITINO_CATALOG}') như sau:\n"
                     f"{schema_str}\n\n"
                     "Nhiệm vụ của bạn:\n"
-                    "1. Chuyển đổi câu hỏi của người dùng thành câu lệnh SQL hợp lệ chạy được trên Trino (sử dụng catalog 'iceberg_native' và đúng schema, tên bảng, tên cột).\n"
+                    f"1. Chuyển đổi câu hỏi của người dùng thành câu lệnh SQL hợp lệ chạy được trên Trino (sử dụng catalog '{GRAVITINO_CATALOG}' và đúng schema, tên bảng, tên cột).\n"
                     "2. Chỉ được phép truy cập các schema bắt đầu bằng 'tenant_' thuộc về tenant hiện tại.\n"
                     "3. Đảm bảo cú pháp SQL tương thích với Trino. Tránh các cú pháp MySQL/PostgreSQL không tương thích (ví dụ: dùng các hàm xử lý ngày tháng của Trino như date_trunc, date, v.v.).\n"
                     "4. Trả về câu trả lời ở định dạng JSON duy nhất, có cấu trúc như sau:\n"
@@ -204,11 +204,11 @@ class AiService:
         if any(kw in p_clean for kw in ["thời gian", "thoi gian", "ngày", "tháng", "trend", "growth", "tăng trưởng", "theo ngay", "theo thang"]):
             if time_col:
                 metric = f'SUM("{num_col}")' if num_col and num_col != time_col else 'COUNT(*)'
-                sql = f'SELECT date_trunc(\'day\', CAST("{time_col}" AS TIMESTAMP)) as order_date, {metric} as metric_value FROM iceberg_native.{schema}."{target_table}" GROUP BY 1 ORDER BY 1 LIMIT 30'
+                sql = f'SELECT date_trunc(\'day\', CAST("{time_col}" AS TIMESTAMP)) as order_date, {metric} as metric_value FROM "{GRAVITINO_CATALOG}".{schema}."{target_table}" GROUP BY 1 ORDER BY 1 LIMIT 30'
                 explanation = f"Truy vấn theo dõi xu hướng phân bổ theo ngày dựa trên trường `{time_col}` từ bảng `{target_table}`."
                 suggested_chart = "line"
             else:
-                sql = f'SELECT "{group_col}", COUNT(*) as count_val FROM iceberg_native.{schema}."{target_table}" GROUP BY "{group_col}" ORDER BY count_val DESC'
+                sql = f'SELECT "{group_col}", COUNT(*) as count_val FROM "{GRAVITINO_CATALOG}".{schema}."{target_table}" GROUP BY "{group_col}" ORDER BY count_val DESC'
                 explanation = f"Không tìm thấy cột ngày tháng. Truy vấn thống kê số lượng phân bổ theo `{group_col}` từ bảng `{target_table}`."
                 suggested_chart = "bar"
                 
@@ -216,33 +216,33 @@ class AiService:
         elif any(kw in p_clean for kw in ["doanh thu", "doanh_thu", "tổng", "tong", "revenue", "sum", "sales", "giá trị"]):
             if num_col:
                 if group_col and group_col != num_col:
-                    sql = f'SELECT "{group_col}", SUM("{num_col}") as total_value FROM iceberg_native.{schema}."{target_table}" GROUP BY "{group_col}" ORDER BY total_value DESC LIMIT 10'
+                    sql = f'SELECT "{group_col}", SUM("{num_col}") as total_value FROM "{GRAVITINO_CATALOG}".{schema}."{target_table}" GROUP BY "{group_col}" ORDER BY total_value DESC LIMIT 10'
                     explanation = f"Truy vấn tính tổng giá trị của `{num_col}` nhóm theo `{group_col}` từ bảng `{target_table}`."
                     suggested_chart = "bar"
                 else:
-                    sql = f'SELECT SUM("{num_col}") as total_value FROM iceberg_native.{schema}."{target_table}"'
+                    sql = f'SELECT SUM("{num_col}") as total_value FROM "{GRAVITINO_CATALOG}".{schema}."{target_table}"'
                     explanation = f"Truy vấn tính tổng giá trị của `{num_col}` từ bảng `{target_table}`."
                     suggested_chart = "table"
             else:
-                sql = f'SELECT COUNT(*) as total_rows FROM iceberg_native.{schema}."{target_table}"'
+                sql = f'SELECT COUNT(*) as total_rows FROM "{GRAVITINO_CATALOG}".{schema}."{target_table}"'
                 explanation = f"Truy vấn đếm tổng số bản ghi trong bảng `{target_table}`."
                 suggested_chart = "table"
                 
         # C. Liệt kê danh sách / chi tiết
         elif any(kw in p_clean for kw in ["danh sách", "danh sach", "chi tiết", "chi tiet", "list", "show", "hiển thị"]):
             selected_cols = ", ".join([f'"{c}"' for c in col_names[:5]])
-            sql = f'SELECT {selected_cols} FROM iceberg_native.{schema}."{target_table}" LIMIT 20'
+            sql = f'SELECT {selected_cols} FROM "{GRAVITINO_CATALOG}".{schema}."{target_table}" LIMIT 20'
             explanation = f"Truy vấn liệt kê 20 bản ghi chi tiết đầu tiên từ bảng `{target_table}`."
             suggested_chart = "table"
             
         # D. Mặc định (Đếm hoặc phân phối cơ bản)
         else:
             if group_col:
-                sql = f'SELECT "{group_col}", COUNT(*) as row_count FROM iceberg_native.{schema}."{target_table}" GROUP BY "{group_col}" ORDER BY row_count DESC LIMIT 10'
+                sql = f'SELECT "{group_col}", COUNT(*) as row_count FROM "{GRAVITINO_CATALOG}".{schema}."{target_table}" GROUP BY "{group_col}" ORDER BY row_count DESC LIMIT 10'
                 explanation = f"Truy vấn thống kê phân phối số lượng dòng dữ liệu theo thuộc tính `{group_col}` từ bảng `{target_table}`."
                 suggested_chart = "pie"
             else:
-                sql = f'SELECT * FROM iceberg_native.{schema}."{target_table}" LIMIT 10'
+                sql = f'SELECT * FROM "{GRAVITINO_CATALOG}".{schema}."{target_table}" LIMIT 10'
                 explanation = f"Truy vấn lấy 10 dòng mẫu từ bảng `{target_table}`."
                 suggested_chart = "table"
 

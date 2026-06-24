@@ -73,7 +73,8 @@ def execute_ai_query(request: Request, payload: ExecutePayload, tenant_id: str =
     # --- THỰC THI TRÊN TRINO ---
     conn = None
     cursor = None
-    catalogs = ["iceberg_native", "catalog_iceberg"]
+    GRAVITINO_CATALOG = os.getenv("GRAVITINO_CATALOG", "catalog_iceberg")
+    catalogs = [GRAVITINO_CATALOG]
     last_error = None
     
     for catalog in catalogs:
