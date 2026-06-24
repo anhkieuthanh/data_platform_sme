@@ -152,6 +152,8 @@ services:
       - GRAVITINO_URL=${GRAVITINO_URL:-http://gravitino:8090}
       - METABASE_URL=${METABASE_URL:-http://localhost:3001}
       - METABASE_EMBED_SECRET=${METABASE_EMBED_SECRET:-secret_metabase_token_embedding_key_12345}
+      - METABASE_USER=${METABASE_USER:-0995666099a@gmail.com}
+      - METABASE_PASSWORD=${METABASE_PASSWORD:-admin123}
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
       - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
       - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
