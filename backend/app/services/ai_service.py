@@ -6,10 +6,14 @@ import trino.dbapi as trino_api
 
 TRINO_HOST = os.getenv("TRINO_HOST", "trino")
 TRINO_PORT = int(os.getenv("TRINO_PORT", "8080"))
+AI_PROVIDER = os.getenv("AI_PROVIDER", "gemini").lower()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 GEMINI_API_URL = os.getenv("GEMINI_API_URL", "https://generativelanguage.googleapis.com/v1beta/models").rstrip("/")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
+LM_STUDIO_API_URL = os.getenv("LM_STUDIO_API_URL", "http://host.docker.internal:1234/v1").rstrip("/")
+LM_STUDIO_MODEL = os.getenv("LM_STUDIO_MODEL", "lmstudio")
 GRAVITINO_CATALOG = os.getenv("GRAVITINO_CATALOG", "catalog_iceberg")
+
 
 class AiService:
     @staticmethod
@@ -65,10 +69,10 @@ class AiService:
         return schemas_info
 
     @staticmethod
-    def generate_sql(prompt: str, tenant_id: str) -> dict:
+    def generate_sql(prompt: str, tenant_id: str, provider: str = None, api_key: str = None, model: str = None) -> dict:
         """
         Nhận câu hỏi từ người dùng, đọc schema hiện tại của tenant và sinh ra câu lệnh SQL.
-        Nếu không có API Key, sử dụng cơ chế Mock Fallback thông minh.
+        Có thể cấu hình động provider, api_key, model truyền lên từ client.
         """
         # 1. Lấy schema hiện tại của Tenant
         schemas_info = AiService.get_tenant_schemas_and_tables(tenant_id)
@@ -80,48 +84,49 @@ class AiService:
                 "suggested_chart": "table"
             }
 
-        # 2. Kiểm tra nếu có API Key
-        if GEMINI_API_KEY:
+        # Cấu hình hoạt động
+        active_provider = provider.lower() if provider else AI_PROVIDER
+        active_model = model if model else (LM_STUDIO_MODEL if active_provider in ["local", "lmstudio"] else (GEMINI_MODEL if active_provider == "gemini" else "llmgate"))
+        active_api_key = api_key if api_key else (GEMINI_API_KEY if active_provider == "gemini" else None)
+
+        # 2. Định dạng prompt gửi LLM
+        schema_str = json.dumps(schemas_info, indent=2, ensure_ascii=False)
+        system_instruction = (
+            "Bạn là trợ lý phân tích dữ liệu AI tích hợp trong hệ thống Lakehouse của doanh nghiệp SME.\n"
+            f"Thông tin cấu trúc bảng hiện tại của Tenant ID '{tenant_id}' (trong catalog '{GRAVITINO_CATALOG}') như sau:\n"
+            f"{schema_str}\n\n"
+            "Nhiệm vụ của bạn:\n"
+            f"1. Chuyển đổi câu hỏi của người dùng thành câu lệnh SQL hợp lệ chạy được trên Trino (sử dụng catalog '{GRAVITINO_CATALOG}' và đúng schema, tên bảng, tên cột).\n"
+            "2. Chỉ được phép truy cập các schema bắt đầu bằng 'tenant_' thuộc về tenant hiện tại.\n"
+            "3. Đảm bảo cú pháp SQL tương thích với Trino. Tránh các cú pháp MySQL/PostgreSQL không tương thích (ví dụ: dùng các hàm xử lý ngày tháng của Trino như date_trunc, date, v.v.).\n"
+            "4. Nếu câu hỏi của người dùng không liên quan đến dữ liệu (như chào hỏi, thời tiết, kiến thức chung...) hoặc không thể tìm thấy bảng/cột phù hợp để trả lời, hãy đặt trường 'sql' là chuỗi rỗng \"\" và giải thích lịch sự trong trường 'explanation' để hướng dẫn họ hỏi câu hỏi liên quan.\n"
+            "5. Trả về câu trả lời ở định dạng JSON duy nhất, có cấu trúc như sau:\n"
+            "{\n"
+            '  "sql": "câu lệnh SQL Trino",\n'
+            '  "explanation": "giải thích ngắn gọn bằng tiếng Việt về câu lệnh và những gì nó truy vấn",\n'
+            '  "suggested_chart": "bar" hoặc "line" hoặc "pie" hoặc "table"\n'
+            "}\n\n"
+            "Không được thêm bất kỳ ký tự nào trước hoặc sau khối JSON đó."
+        )
+
+        if active_provider in ["local", "lmstudio"]:
             try:
-                # Định dạng prompt gửi LLM
-                schema_str = json.dumps(schemas_info, indent=2, ensure_ascii=False)
-                system_instruction = (
-                    "Bạn là trợ lý phân tích dữ liệu AI tích hợp trong hệ thống Lakehouse của doanh nghiệp SME.\n"
-                    f"Thông tin cấu trúc bảng hiện tại của Tenant ID '{tenant_id}' (trong catalog '{GRAVITINO_CATALOG}') như sau:\n"
-                    f"{schema_str}\n\n"
-                    "Nhiệm vụ của bạn:\n"
-                    f"1. Chuyển đổi câu hỏi của người dùng thành câu lệnh SQL hợp lệ chạy được trên Trino (sử dụng catalog '{GRAVITINO_CATALOG}' và đúng schema, tên bảng, tên cột).\n"
-                    "2. Chỉ được phép truy cập các schema bắt đầu bằng 'tenant_' thuộc về tenant hiện tại.\n"
-                    "3. Đảm bảo cú pháp SQL tương thích với Trino. Tránh các cú pháp MySQL/PostgreSQL không tương thích (ví dụ: dùng các hàm xử lý ngày tháng của Trino như date_trunc, date, v.v.).\n"
-                    "4. Trả về câu trả lời ở định dạng JSON duy nhất, có cấu trúc như sau:\n"
-                    "{\n"
-                    '  "sql": "câu lệnh SQL Trino",\n'
-                    '  "explanation": "giải thích ngắn gọn bằng tiếng Việt về câu lệnh và những gì nó truy vấn",\n'
-                    '  "suggested_chart": "bar" hoặc "line" hoặc "pie" hoặc "table"\n'
-                    "}\n\n"
-                    "Không được thêm bất kỳ ký tự nào trước hoặc sau khối JSON đó."
-                )
-                
-                url = f"{GEMINI_API_URL}/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+                url = f"{LM_STUDIO_API_URL}/chat/completions"
                 payload = {
-                    "contents": [{
-                        "parts": [
-                            {"text": system_instruction},
-                            {"text": f"Câu hỏi của người dùng: {prompt}"}
-                        ]
-                    }],
-                    "generationConfig": {
-                        "responseMimeType": "application/json"
-                    }
+                    "model": active_model,
+                    "messages": [
+                        {"role": "system", "content": system_instruction},
+                        {"role": "user", "content": f"Câu hỏi của người dùng: {prompt}"}
+                    ],
+                    "temperature": 0.2,
+                    "response_format": {"type": "json_object"}
                 }
-                
-                res = requests.post(url, json=payload, headers={"Content-Type": "application/json"}, timeout=20)
+                print(f"[AI-Service] Calling LM Studio API at {url} using model '{active_model}'...")
+                res = requests.post(url, json=payload, headers={"Content-Type": "application/json"}, timeout=30)
                 if res.status_code == 200:
                     response_data = res.json()
-                    content_text = response_data['candidates'][0]['content']['parts'][0]['text']
+                    content_text = response_data['choices'][0]['message']['content'].strip()
                     
-                    # Dọn dẹp markdown block nếu LLM trả về thừa
-                    content_text = content_text.strip()
                     if content_text.startswith("```json"):
                         content_text = content_text[7:]
                     if content_text.endswith("```"):
@@ -134,9 +139,193 @@ class AiService:
                         "explanation": result.get("explanation", "").strip(),
                         "suggested_chart": result.get("suggested_chart", "table").strip().lower()
                     }
+                else:
+                    err_msg = res.text
+                    try:
+                        err_data = res.json()
+                        if "error" in err_data:
+                            err_msg = err_data["error"].get("message", err_msg)
+                    except:
+                        pass
+                    raise Exception(f"LM Studio API trả về lỗi {res.status_code}: {err_msg}")
             except Exception as e:
-                print(f"[AI-Service] Gemini API execution failed, falling back to rule-based mock: {str(e)}")
-                # Tiếp tục chạy fallback bên dưới nếu API lỗi
+                print(f"[AI-Service] LM Studio API execution failed: {str(e)}")
+                raise Exception(f"Lỗi LM Studio: {str(e)}")
+
+        elif active_provider in ["api", "llmgate"]:
+            try:
+                url = "https://llmgate.app/v1/chat/completions"
+                headers = {"Content-Type": "application/json"}
+                if active_api_key:
+                    headers["Authorization"] = f"Bearer {active_api_key}"
+                
+                payload = {
+                    "model": active_model,
+                    "messages": [
+                        {"role": "system", "content": system_instruction},
+                        {"role": "user", "content": f"Câu hỏi của người dùng: {prompt}"}
+                    ],
+                    "temperature": 0.2,
+                    "response_format": {"type": "json_object"}
+                }
+                print(f"[AI-Service] Calling LLM Gate API at {url} using model '{active_model}'...")
+                res = requests.post(url, json=payload, headers=headers, timeout=30)
+                if res.status_code == 200:
+                    response_data = res.json()
+                    content_text = response_data['choices'][0]['message']['content'].strip()
+                    
+                    if content_text.startswith("```json"):
+                        content_text = content_text[7:]
+                    if content_text.endswith("```"):
+                        content_text = content_text[:-3]
+                    content_text = content_text.strip()
+                    
+                    result = json.loads(content_text)
+                    return {
+                        "sql": result.get("sql", "").strip(),
+                        "explanation": result.get("explanation", "").strip(),
+                        "suggested_chart": result.get("suggested_chart", "table").strip().lower()
+                    }
+                else:
+                    err_msg = res.text
+                    try:
+                        err_data = res.json()
+                        if "error" in err_data:
+                            err_msg = err_data["error"].get("message", err_msg)
+                    except:
+                        pass
+                    raise Exception(f"LLM Gate API trả về lỗi {res.status_code}: {err_msg}")
+            except Exception as e:
+                print(f"[AI-Service] LLM Gate API execution failed: {str(e)}")
+                raise Exception(f"Lỗi LLM Gate API: {str(e)}")
+
+        elif active_provider == "gemini":
+            if not active_api_key:
+                raise Exception("Cấu hình API Key cho Gemini không tìm thấy.")
+            try:
+                url = f"{GEMINI_API_URL}/{active_model}:generateContent?key={active_api_key}"
+                payload = {
+                    "contents": [{
+                        "parts": [
+                            {"text": system_instruction},
+                            {"text": f"Câu hỏi của người dùng: {prompt}"}
+                        ]
+                    }],
+                    "generationConfig": {
+                        "responseMimeType": "application/json"
+                    }
+                }
+                print(f"[AI-Service] Calling Gemini API using model '{active_model}'...")
+                res = requests.post(url, json=payload, headers={"Content-Type": "application/json"}, timeout=20)
+                if res.status_code == 200:
+                    response_data = res.json()
+                    content_text = response_data['candidates'][0]['content']['parts'][0]['text'].strip()
+                    
+                    if content_text.startswith("```json"):
+                        content_text = content_text[7:]
+                    if content_text.endswith("```"):
+                        content_text = content_text[:-3]
+                    content_text = content_text.strip()
+                    
+                    result = json.loads(content_text)
+                    return {
+                        "sql": result.get("sql", "").strip(),
+                        "explanation": result.get("explanation", "").strip(),
+                        "suggested_chart": result.get("suggested_chart", "table").strip().lower()
+                    }
+                else:
+                    raise Exception(f"Gemini API trả về lỗi {res.status_code}: {res.text}")
+            except Exception as e:
+                print(f"[AI-Service] Gemini API execution failed: {str(e)}")
+                raise Exception(f"Lỗi Gemini API: {str(e)}")
+
+        # 3. Ném lỗi nếu không khớp nhà cung cấp dịch vụ AI nào hoặc không có cấu hình hoạt động
+        raise Exception("Không tìm thấy cấu hình nhà cung cấp dịch vụ AI (Gemini, LM Studio hoặc LLM Gate) hợp lệ hoặc kết nối AI thất bại.")
+
+    @staticmethod
+    def test_connection(provider: str, api_key: str = None, model: str = None) -> dict:
+        """
+        Kiểm tra kết nối tới LLM Local hoặc API.
+        """
+        provider = provider.lower()
+        active_model = model if model else ("lmstudio" if provider in ["local", "lmstudio"] else "llmgate")
+        
+        # Tạo payload test gọn nhẹ
+        test_payload = {
+            "model": active_model,
+            "messages": [
+                {"role": "system", "content": "ping"}
+            ],
+            "max_tokens": 5,
+            "temperature": 0.1
+        }
+        
+        if provider in ["local", "lmstudio"]:
+            url = f"{LM_STUDIO_API_URL}/chat/completions"
+            try:
+                res = requests.post(url, json=test_payload, headers={"Content-Type": "application/json"}, timeout=10)
+                if res.status_code == 200:
+                    return {"status": "success", "message": "Kết nối LM Studio thành công!"}
+                else:
+                    err_msg = res.text
+                    try:
+                        err_data = res.json()
+                        if "error" in err_data:
+                            err_msg = err_data["error"].get("message", err_msg)
+                    except:
+                        pass
+                    raise Exception(f"LM Studio trả về lỗi {res.status_code}: {err_msg}")
+            except requests.exceptions.RequestException as e:
+                err_msg = f"Không thể kết nối tới LM Studio tại {url}. Chi tiết: {str(e)}"
+                print(f"[AI-Service] {err_msg}")
+                raise Exception(err_msg)
+
+        elif provider in ["api", "llmgate"]:
+            url = "https://llmgate.app/v1/chat/completions"
+            headers = {"Content-Type": "application/json"}
+            if api_key:
+                headers["Authorization"] = f"Bearer {api_key}"
+            else:
+                raise Exception("API Key không được để trống cho hình thức kết nối qua API.")
+                
+            try:
+                res = requests.post(url, json=test_payload, headers=headers, timeout=15)
+                if res.status_code == 200:
+                    return {"status": "success", "message": "Kết nối tới LLM Gate API thành công!"}
+                else:
+                    err_msg = res.text
+                    try:
+                        err_data = res.json()
+                        if "error" in err_data:
+                            err_msg = err_data["error"].get("message", err_msg)
+                    except:
+                        pass
+                    full_err = f"LLM Gate API trả về lỗi {res.status_code}: {err_msg}"
+                    print(f"[AI-Service] {full_err}")
+                    raise Exception(full_err)
+            except requests.exceptions.RequestException as e:
+                err_msg = f"Không thể kết nối tới LLM Gate API tại {url}. Chi tiết: {str(e)}"
+                print(f"[AI-Service] {err_msg}")
+                raise Exception(err_msg)
+
+        elif provider == "gemini":
+            key = api_key if api_key else GEMINI_API_KEY
+            if not key:
+                raise Exception("API Key không được để trống cho hình thức kết nối Gemini API.")
+            url = f"{GEMINI_API_URL}/{GEMINI_MODEL}:generateContent?key={key}"
+            payload = {
+                "contents": [{"parts": [{"text": "ping"}]}]
+            }
+            try:
+                res = requests.post(url, json=payload, headers={"Content-Type": "application/json"}, timeout=10)
+                if res.status_code == 200:
+                    return {"status": "success", "message": "Kết nối Gemini API thành công!"}
+                else:
+                    raise Exception(f"Gemini API trả về lỗi {res.status_code}: {res.text}")
+            except Exception as e:
+                raise Exception(f"Không thể kết nối tới Gemini API: {str(e)}")
+        else:
+            raise Exception(f"Hình thức kết nối '{provider}' không được hỗ trợ.")
         
         # 3. MOCK FALLBACK (Cơ chế sinh mẫu dựa trên Schema thật)
         return AiService._generate_mock_fallback(prompt, schemas_info)
@@ -150,10 +339,24 @@ class AiService:
         # Chuẩn hóa prompt để nhận diện ý định
         p_clean = prompt.lower()
         
-        # Lấy schema đầu tiên tìm thấy
-        schema = list(schemas_info.keys())[0]
-        tables = schemas_info[schema]
+        # Lấy schema đầu tiên tìm thấy mà có chứa bảng
+        schema = None
+        for s, t in schemas_info.items():
+            if t:
+                schema = s
+                break
         
+        if not schema:
+            schema = list(schemas_info.keys())[0]
+            
+        tables = schemas_info.get(schema, {})
+        if not tables:
+            return {
+                "sql": "",
+                "explanation": "💡 Không tìm thấy bảng dữ liệu nào trong các schema đã quét được.",
+                "suggested_chart": "table"
+            }
+            
         # Tìm bảng phù hợp dựa trên từ khóa hoặc lấy bảng đầu tiên
         target_table = None
         for t_name in tables.keys():

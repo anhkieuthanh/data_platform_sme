@@ -38,7 +38,7 @@ class DbtService:
                 conn.close()
 
     @staticmethod
-    def run_dbt_for_tenant(tenant_id: str, db: Session) -> Dict[str, Any]:
+    def run_dbt_for_tenant(tenant_id: str, db: Session, model_name: str = None) -> Dict[str, Any]:
         """Dynamically generates a dbt project for a tenant and executes 'dbt run'."""
         # 1. Fetch all models for the tenant
         models = db.query(DbtModelModel).filter(DbtModelModel.tenant_id == tenant_id).all()
@@ -112,7 +112,7 @@ models:
                 f.write(model.sql_query)
 
         # 7. Execute dbt run via subprocess
-        print(f"[dbt-Service] Running 'dbt run' for tenant '{tenant_id}'...")
+        print(f"[dbt-Service] Running 'dbt run' for tenant '{tenant_id}'" + (f" (select model: {model_name})" if model_name else "") + "...")
         try:
             # We run it using the local project-dir and profiles-dir pointing to our temp folder
             cmd = [
@@ -120,6 +120,8 @@ models:
                 "--project-dir", run_dir,
                 "--profiles-dir", run_dir
             ]
+            if model_name:
+                cmd.extend(["--select", model_name])
             
             result = subprocess.run(
                 cmd,

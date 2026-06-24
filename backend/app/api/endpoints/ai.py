@@ -15,9 +15,30 @@ TRINO_PORT = int(os.getenv("TRINO_PORT", "8080"))
 
 class QueryPayload(BaseModel):
     prompt: str
+    provider: str = None
+    api_key: str = None
+    model: str = None
+
+class TestConnectionPayload(BaseModel):
+    provider: str
+    api_key: str = None
+    model: str = None
 
 class ExecutePayload(BaseModel):
     sql: str
+
+@router.post("/test-connection")
+def test_ai_connection(payload: TestConnectionPayload):
+    """API kiểm tra kết nối tới LLM Local hoặc API."""
+    try:
+        result = AiService.test_connection(
+            provider=payload.provider,
+            api_key=payload.api_key,
+            model=payload.model
+        )
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @router.post("/query")
 @limiter.limit("15/minute")
@@ -27,7 +48,13 @@ def query_ai(request: Request, payload: QueryPayload, tenant_id: str = Depends(g
         raise HTTPException(status_code=400, detail="Câu hỏi không được để trống.")
     
     try:
-        result = AiService.generate_sql(payload.prompt, tenant_id)
+        result = AiService.generate_sql(
+            prompt=payload.prompt,
+            tenant_id=tenant_id,
+            provider=payload.provider,
+            api_key=payload.api_key,
+            model=payload.model
+        )
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Lỗi xử lý AI: {str(e)}")

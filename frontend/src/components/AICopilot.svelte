@@ -25,6 +25,70 @@
   let chatEnd: HTMLDivElement;
   let chartInstances: Record<string, any> = {};
 
+  // AI Configuration State
+  let aiProvider = 'local';
+  let apiKey = '';
+  let modelName = '';
+  let connectionTested = false;
+  let testingConnection = false;
+
+  function resetTestedStatus() {
+    connectionTested = false;
+  }
+
+  function changeProvider(provider: string) {
+    aiProvider = provider;
+    connectionTested = false;
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('ai_copilot_provider', provider);
+      if (provider === 'local') {
+        modelName = localStorage.getItem('ai_copilot_model_name_local') || 'lmstudio';
+      } else {
+        modelName = localStorage.getItem('ai_copilot_model_name_api') || 'llmgate';
+      }
+    }
+  }
+
+  async function testConnection() {
+    testingConnection = true;
+    connectionTested = false;
+    try {
+      const response = await authenticatedFetch('http://localhost:8000/api/ai/test-connection', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: aiProvider,
+          api_key: aiProvider === 'api' ? apiKey : undefined,
+          model: modelName || undefined
+        })
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.detail || 'Không thể kết nối tới dịch vụ AI.');
+      }
+
+      const data = await response.json();
+      connectionTested = true;
+      addToast('success', data.message || 'Kết nối thành công!');
+      
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('ai_copilot_provider', aiProvider);
+        localStorage.setItem('ai_copilot_api_key', apiKey);
+        localStorage.setItem('ai_copilot_model_name', modelName);
+        if (aiProvider === 'local') {
+          localStorage.setItem('ai_copilot_model_name_local', modelName);
+        } else {
+          localStorage.setItem('ai_copilot_model_name_api', modelName);
+        }
+      }
+    } catch (e: any) {
+      addToast('error', e.message || 'Kiểm tra kết nối thất bại.');
+    } finally {
+      testingConnection = false;
+    }
+  }
+
   const suggestions = [
     { text: 'Thống kê tổng doanh thu', prompt: 'Tính tổng doanh thu (revenue/amount) nhóm theo danh mục hoặc trạng thái.' },
     { text: 'Xu hướng dữ liệu theo ngày', prompt: 'Thống kê số lượng hoặc tổng giá trị theo ngày trong 30 ngày qua để vẽ biểu đồ đường.' },
@@ -34,6 +98,17 @@
   let ChartLib: any;
 
   onMount(async () => {
+    // Load config from localStorage
+    if (typeof window !== 'undefined') {
+      aiProvider = localStorage.getItem('ai_copilot_provider') || 'local';
+      apiKey = localStorage.getItem('ai_copilot_api_key') || '';
+      if (aiProvider === 'local') {
+        modelName = localStorage.getItem('ai_copilot_model_name_local') || 'lmstudio';
+      } else {
+        modelName = localStorage.getItem('ai_copilot_model_name_api') || 'llmgate';
+      }
+    }
+
     // Load Chart.js dynamically from CDN
     if (typeof window !== 'undefined') {
       if (!(window as any).Chart) {
@@ -54,7 +129,7 @@
       {
         id: 'welcome',
         sender: 'ai',
-        text: 'Xin chào! Tôi là Trợ lý AI Co-Pilot. Tôi có thể đọc cấu trúc bảng của doanh nghiệp bạn từ Gravitino và dịch câu hỏi tiếng Việt của bạn thành truy vấn SQL chạy trực tiếp trên Trino Lakehouse. Hãy thử hỏi tôi điều gì đó!'
+        text: 'Xin chào! Tôi là Trợ lý AI Co-Pilot. Tôi có thể đọc cấu trúc bảng của doanh nghiệp bạn từ Gravitino và dịch câu hỏi tiếng Việt của bạn thành truy vấn SQL chạy trực tiếp trên Trino Lakehouse. Hãy cấu hình loại AI của bạn bên cạnh và thực hiện "Kiểm tra kết nối" thành công để bắt đầu trò chuyện!'
       }
     ];
   });
@@ -84,7 +159,12 @@
       const response = await authenticatedFetch('http://localhost:8000/api/ai/query', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: text })
+        body: JSON.stringify({
+          prompt: text,
+          provider: aiProvider,
+          api_key: aiProvider === 'api' ? apiKey : undefined,
+          model: modelName || undefined
+        })
       });
 
       if (!response.ok) {
@@ -378,7 +458,8 @@
           {#each suggestions as sug}
             <button
               on:click={() => handleSend(sug.prompt)}
-              class="text-left bg-slate-900/50 hover:bg-slate-800/50 border border-slate-800/80 p-3 rounded-xl transition duration-200 group cursor-pointer text-xs space-y-1"
+              disabled={!connectionTested}
+              class="text-left bg-slate-900/50 hover:bg-slate-800/50 border border-slate-800/80 p-3 rounded-xl transition duration-200 group cursor-pointer text-xs space-y-1 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <div class="font-bold text-violet-400 group-hover:text-violet-300">{sug.text}</div>
               <div class="text-slate-500 line-clamp-2">{sug.prompt}</div>
@@ -392,13 +473,13 @@
         <input
           bind:value={inputValue}
           type="text"
-          placeholder="Hỏi trợ lý dữ liệu (ví dụ: 'Thống kê tổng doanh thu theo ngày'...)"
-          disabled={loading}
+          placeholder={connectionTested ? "Hỏi trợ lý dữ liệu (ví dụ: 'Thống kê tổng doanh thu theo ngày'...)" : "⚠️ Vui lòng cấu hình và kiểm tra kết nối AI thành công để bắt đầu trò chuyện..."}
+          disabled={loading || !connectionTested}
           class="flex-grow bg-slate-950 border border-slate-800 focus:border-violet-500 focus:ring-1 focus:ring-violet-500 rounded-xl px-4 py-3 text-sm text-slate-200 outline-none transition disabled:opacity-50"
         />
         <button
           type="submit"
-          disabled={loading || !inputValue.trim()}
+          disabled={loading || !inputValue.trim() || !connectionTested}
           title="Gửi câu hỏi"
           aria-label="Gửi câu hỏi"
           class="bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-bold p-3 rounded-xl shadow-lg shadow-violet-500/10 hover:shadow-violet-500/20 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
@@ -408,6 +489,91 @@
           </svg>
         </button>
       </form>
+    </div>
+
+    <!-- AI Configuration Settings Card -->
+    <div class="w-80 flex flex-col bg-[#11131c]/60 border border-slate-800/80 rounded-2xl p-5 shadow-2xl backdrop-blur-md h-full shrink-0 min-w-0">
+      <h2 class="text-base font-bold text-slate-100 flex items-center space-x-2 border-b border-slate-800 pb-3 mb-4">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 text-violet-400">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.43l-1.003.828c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.43l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+        </svg>
+        <span>Cấu hình AI Co-Pilot</span>
+      </h2>
+
+      <div class="space-y-4 flex-grow overflow-y-auto pr-1">
+        <div class="space-y-2">
+          <span class="text-xs font-semibold text-slate-400 block">Loại kết nối AI</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              on:click={() => changeProvider('local')}
+              class="py-2 px-3 rounded-xl text-xs font-bold border transition cursor-pointer {aiProvider === 'local' ? 'bg-violet-600/20 border-violet-500 text-violet-400' : 'bg-slate-900 border-slate-800 text-slate-400 hover:bg-slate-800'}"
+            >
+              Local (LM Studio)
+            </button>
+            <button
+              type="button"
+              on:click={() => changeProvider('api')}
+              class="py-2 px-3 rounded-xl text-xs font-bold border transition cursor-pointer {aiProvider === 'api' ? 'bg-violet-600/20 border-violet-500 text-violet-400' : 'bg-slate-900 border-slate-800 text-slate-400 hover:bg-slate-800'}"
+            >
+              API (LLM Gate)
+            </button>
+          </div>
+        </div>
+
+        {#if aiProvider === 'api'}
+          <div class="space-y-1.5">
+            <label for="llmgate-api-key" class="text-xs font-semibold text-slate-400">LLM Gate API Key</label>
+            <input
+              id="llmgate-api-key"
+              type="password"
+              bind:value={apiKey}
+              on:input={resetTestedStatus}
+              placeholder="Nhập API Key của bạn..."
+              class="w-full bg-slate-950 border border-slate-800 focus:border-violet-500 focus:ring-1 focus:ring-violet-500 rounded-xl px-3 py-2.5 text-xs text-slate-200 outline-none transition"
+            />
+          </div>
+        {/if}
+
+        <div class="space-y-1.5">
+          <label for="ai-model-name" class="text-xs font-semibold text-slate-400">Tên Model</label>
+          <input
+            id="ai-model-name"
+            type="text"
+            bind:value={modelName}
+            on:input={resetTestedStatus}
+            placeholder={aiProvider === 'local' ? 'lmstudio' : 'llmgate'}
+            class="w-full bg-slate-950 border border-slate-800 focus:border-violet-500 focus:ring-1 focus:ring-violet-500 rounded-xl px-3 py-2.5 text-xs text-slate-200 outline-none transition"
+          />
+        </div>
+      </div>
+
+      <div class="border-t border-slate-800/80 pt-4 mt-4 space-y-3 shrink-0">
+        <button
+          type="button"
+          on:click={testConnection}
+          disabled={testingConnection || (aiProvider === 'api' && !apiKey)}
+          class="w-full bg-gradient-to-r {connectionTested ? 'from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500' : 'from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500'} text-white text-xs font-bold py-2.5 rounded-xl cursor-pointer transition flex items-center justify-center space-x-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {#if testingConnection}
+            <span class="h-3 w-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            <span>Đang kiểm tra...</span>
+          {:else}
+            <span>{connectionTested ? '✓ Đã kết nối' : 'Kiểm tra kết nối'}</span>
+          {/if}
+        </button>
+
+        {#if connectionTested}
+          <div class="text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 p-2.5 rounded-lg text-center font-semibold">
+            Đã kết nối thành công. Nhập câu hỏi bên dưới để trò chuyện!
+          </div>
+        {:else}
+          <div class="text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 p-2.5 rounded-lg text-center font-semibold">
+            ⚠️ Hãy thực hiện kiểm tra kết nối để kích hoạt khung chat.
+          </div>
+        {/if}
+      </div>
     </div>
   </div>
 </div>

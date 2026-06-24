@@ -159,9 +159,12 @@ services:
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
       - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
       - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - AI_PROVIDER=${AI_PROVIDER:-gemini}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_API_URL=${GEMINI_API_URL:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-}
+      - LM_STUDIO_API_URL=${LM_STUDIO_API_URL:-}
+      - LM_STUDIO_MODEL=${LM_STUDIO_MODEL:-}
     volumes:
       - ./backend:/app
     depends_on:

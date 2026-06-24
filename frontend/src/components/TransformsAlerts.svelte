@@ -144,8 +144,33 @@
         addToast('error', 'Biến đổi dbt run thất bại.');
         dbtLogs = `ERROR: ${data.detail?.error || 'dbt run failed.'}\n\nSTDOUT:\n${data.detail?.stdout || ''}\n\nSTDERR:\n${data.detail?.stderr || ''}`;
       }
-    } catch (e) {
+    } catch (e: any) {
       addToast('error', 'Lỗi kết nối khi chạy dbt run.');
+      dbtLogs += `Fatal Connection Exception: ${e.message}`;
+    } finally {
+      dbtRunning = false;
+    }
+  }
+
+  // Trigger running a single dbt model
+  async function runSingleDbtModel(modelName: string) {
+    dbtRunning = true;
+    dbtLogs = `Compiling and executing single dbt model: ${modelName}. Please wait...\n`;
+    try {
+      const url = `http://localhost:8000/api/dbt/run?model_name=${encodeURIComponent(modelName)}`;
+      const res = await authenticatedFetch(url, {
+        method: 'POST'
+      });
+      const data = await res.json();
+      if (res.ok) {
+        addToast('success', `Biến đổi dbt model '${modelName}' hoàn tất thành công!`);
+        dbtLogs = data.stdout || 'dbt run completed successfully with no logs output.';
+      } else {
+        addToast('error', `Biến đổi dbt model '${modelName}' thất bại.`);
+        dbtLogs = `ERROR: ${data.detail?.error || 'dbt run failed.'}\n\nSTDOUT:\n${data.detail?.stdout || ''}\n\nSTDERR:\n${data.detail?.stderr || ''}`;
+      }
+    } catch (e: any) {
+      addToast('error', `Lỗi kết nối khi chạy dbt model '${modelName}'.`);
       dbtLogs += `Fatal Connection Exception: ${e.message}`;
     } finally {
       dbtRunning = false;
@@ -326,6 +351,16 @@
                     class="text-left flex-grow text-sm font-medium focus:outline-none truncate cursor-pointer"
                   >
                     📄 {model.name}.sql
+                  </button>
+                  <button
+                    on:click|stopPropagation={() => runSingleDbtModel(model.name)}
+                    disabled={dbtRunning}
+                    class="text-slate-500 hover:text-emerald-400 p-1 mr-1 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    title="Chạy riêng model này"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" />
+                    </svg>
                   </button>
                   <button
                     on:click|stopPropagation={() => deleteDbtModel(model.id)}

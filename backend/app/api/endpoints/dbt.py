@@ -77,10 +77,10 @@ def delete_dbt_model(request: Request, model_id: int, db: Session = Depends(get_
 
 @router.post("/run")
 @limiter.limit("5/minute")
-def run_dbt(request: Request, db: Session = Depends(get_db), tenant_id: str = Depends(get_current_tenant)):
-    """Manually compile and execute dbt run transformations for the active tenant."""
+def run_dbt(request: Request, model_name: Optional[str] = None, db: Session = Depends(get_db), tenant_id: str = Depends(get_current_tenant)):
+    """Manually compile and execute dbt run transformations for the active tenant (optionally for a specific model)."""
     try:
-        res = DbtService.run_dbt_for_tenant(tenant_id, db)
+        res = DbtService.run_dbt_for_tenant(tenant_id, db, model_name=model_name)
         if res["status"] == "failed":
             raise HTTPException(status_code=500, detail=res)
         return res
