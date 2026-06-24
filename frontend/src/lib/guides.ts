@@ -165,6 +165,78 @@ export const guides: GuideArticle[] = [
         <li>If the issue persists, contact the system administrator to check service logs.</li>
       </ol>
     `
+  },
+  {
+    id: "ai_copilot_config",
+    title: "AI Co-Pilot Connection Configuration (Gemini / LM Studio)",
+    category: "AI Co-Pilot",
+    summary: "How to configure API keys for Google Gemini or connect to a local LLM via LM Studio or LLM Gate.",
+    errorKeywords: ["ai_service", "ai provider", "test_connection", "lmstudio", "gemini"],
+    content: `
+      <h3>AI Core Engines</h3>
+      <p>AI Co-Pilot supports two main execution paths for translating Vietnamese natural language queries to SQL:</p>
+      <ol>
+        <li><strong>Google Gemini API (Cloud):</strong> Requires a valid Gemini API Key. Select the <strong>Gemini</strong> option in the sidebar panel next to the chat.</li>
+        <li><strong>Local LLM (LM Studio / LLM Gate):</strong> 
+          <ul>
+            <li>For local instances, run LM Studio Server on port <code>1234</code>. The API URL must be configured as <code>http://host.docker.internal:1234/v1</code> inside the platform's Docker container.</li>
+            <li>For LLM Gate, set the API URL to <code>https://llmgate.app/v1</code> and use appropriate model tags (e.g. <code>gemma-2-9b-it</code>).</li>
+          </ul>
+        </li>
+      </ol>
+      
+      <h3>Connection Verification:</h3>
+      <ul>
+        <li><strong>Chat Lock:</strong> The input box and suggestions are locked until you successfully verify connection parameters using the <strong>Test Connection</strong> button. Settings are persisted to <code>localStorage</code>.</li>
+        <li><strong>Error Transparency:</strong> Mock fallbacks on API failure have been completely disabled. Raw exceptions from LLM endpoints are bubbled up and shown as toast alerts to help debug invalid API key or service offline states.</li>
+      </ul>
+    `
+  },
+  {
+    id: "dbt_runs_limits",
+    title: "dbt Single Run & Trino CTAS Table Limitations",
+    category: "Data Transformation",
+    summary: "How to execute individual dbt models and resolve 'This connector does not support creating tables with data' errors.",
+    errorKeywords: ["creating tables with data", "not_supported", "table model"],
+    content: `
+      <h3>Running Individual Models</h3>
+      <p>You can execute a single dbt model by clicking the <strong>Play</strong> button next to the model name in the Data Transformations list. This runs <code>dbt run --select [model_name]</code> behind the scenes, ignoring other unselected models.</p>
+      
+      <h3>Table Materialization Failure (CTAS Limit)</h3>
+      <p>If you specify <code>{{ config(materialized='table') }}</code> and get a Trino error:
+      <pre>TrinoUserError: This connector does not support creating tables with data</pre>
+      This is because the Gravitino Iceberg catalog connector in Trino does not support <strong>Create Table As Select (CTAS)</strong> operations.</p>
+      
+      <h3>Workarounds</h3>
+      <ul>
+        <li><strong>Keep as Ephemeral:</strong> The recommended approach is to leave models as <code>materialized: ephemeral</code> in the project. They will be compiled into CTE subqueries and resolved inside downstream select queries without writing physical tables.</li>
+        <li><strong>Manual Provisioning:</strong> Create the empty target table structure manually in Trino first, and then run <code>INSERT INTO</code> to load the transformed data.</li>
+      </ul>
+    `
+  },
+  {
+    id: "user_management_sso",
+    title: "Workspace Member Invitations & Access Roles",
+    category: "Identity & Security",
+    summary: "How to manage user invitations, roles (Admin/Analyst/Viewer) and persist workspace member states.",
+    errorKeywords: ["user", "role", "keycloak", "sso", "invite", "admin", "analyst"],
+    content: `
+      <h3>Workspace User Management</h3>
+      <p>Administrators can invite workspace members and configure access permissions inside the User Management tab:</p>
+      <ul>
+        <li><strong>Invite User:</strong> Enter Name, Email, and role to grant access under the Tenant's workspace.</li>
+        <li><strong>Access Levels:</strong>
+          <ul>
+            <li><code>Admin:</code> Full control over database connections, pipelines, dbt transformations, alerts, and users.</li>
+            <li><code>Analyst:</code> Can run query analysis, edit dbt models, and write templates. Cannot edit user directories.</li>
+            <li><code>Viewer:</code> Read-only access to dashboards and status screens.</li>
+          </ul>
+        </li>
+      </ul>
+      
+      <h3>State Persistence & Recovery:</h3>
+      <p>Member configurations are stored inside the browser's <code>localStorage</code> so they survive page reloads (F5). Additionally, the default <code>System Administrator</code> user is automatically protected and restored if missing to prevent administrative lockouts.</p>
+    `
   }
 ];
 
