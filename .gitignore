@@ -73,3 +73,6 @@ backend/test_connection_db_check.py
 .agents/
 .codegraph/
 .gemini/
+.planning/
+
+Plan_docs/
