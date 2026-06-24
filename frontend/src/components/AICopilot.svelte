@@ -248,7 +248,6 @@
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-slate-100 flex items-center space-x-2">
         <span>✨ Trợ lý Dữ liệu AI Co-Pilot</span>
-        <span class="text-xs bg-violet-500/20 text-violet-400 font-semibold px-2 py-0.5 rounded-full border border-violet-500/30">Sprint 17</span>
       </h1>
       <p class="text-sm text-slate-400 mt-1">Dịch ngôn ngữ tự nhiên sang SQL và phân tích trực tiếp trên Iceberg Lakehouse.</p>
     </div>

@@ -248,6 +248,6 @@ class AiService:
 
         return {
             "sql": sql,
-            "explanation": f"💡 (Chế độ Demo local) {explanation}",
+            "explanation": f"💡 {explanation}",
             "suggested_chart": suggested_chart
         }
