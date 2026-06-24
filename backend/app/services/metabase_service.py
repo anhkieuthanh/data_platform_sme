@@ -12,10 +12,27 @@ METABASE_PASSWORD = os.getenv("METABASE_PASSWORD", "admin123")
 TEMPLATE_DB_NAME = "Template DB (Postgres)"
 TEMPLATE_DASHBOARD_NAME = "Template Dashboard"
 
+_session_token = None
+_token_expiry = 0
+_last_fail_time = 0
+
 class MetabaseService:
     @staticmethod
     def _get_headers():
-        """Đăng nhập vào Metabase và trả về Session Headers."""
+        """Đăng nhập vào Metabase và trả về Session Headers (có cache và tránh spam)."""
+        global _session_token, _token_expiry, _last_fail_time
+        
+        now = time.time()
+        # Tránh spam Metabase khi đang bị lỗi hoặc chưa setup xong để tránh rate-limit
+        if _last_fail_time and (now - _last_fail_time < 15):
+            raise Exception("Metabase authentication is cooling down to prevent rate-limiting.")
+            
+        if _session_token and now < _token_expiry:
+            return {
+                "X-Metabase-Session": _session_token,
+                "Content-Type": "application/json"
+            }
+            
         url = f"{METABASE_INTERNAL_URL}/api/session"
         payload = {
             "username": METABASE_USER,
@@ -25,11 +42,17 @@ class MetabaseService:
             res = requests.post(url, json=payload, timeout=10)
             res.raise_for_status()
             token = res.json().get("id")
+            _session_token = token
+            _token_expiry = now + 600  # Cache token trong 10 phút
+            _last_fail_time = 0
             return {
                 "X-Metabase-Session": token,
                 "Content-Type": "application/json"
             }
         except Exception as e:
+            _last_fail_time = now
+            _session_token = None
+            _token_expiry = 0
             print(f"[Metabase] Failed to authenticate: {str(e)}")
             raise e
 
